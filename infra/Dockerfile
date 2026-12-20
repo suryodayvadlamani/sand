@@ -3,7 +3,7 @@
 #   docker build -f infra/Dockerfile --target worker -t sanvad-worker .
 #   docker build -f infra/Dockerfile --target web --build-arg NEXT_PUBLIC_API_URL=https://api.example.com \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -t sanvad-web .
-FROM node:24.24.0-trixie-slim AS base
+FROM node:26.15.0-trixie-slim AS base
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -19,7 +19,7 @@ FROM base AS build-web
 ARG NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_GOOGLE_SIGN_IN NEXT_PUBLIC_SUPPORT_EMAIL NEXT_PUBLIC_SENTRY_DSN
 RUN pnpm turbo run build --filter=@sanvad/web
 
-FROM node:24.24.0-trixie-slim AS runtime
+FROM node:26.15.0-trixie-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 USER node
