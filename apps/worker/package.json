@@ -31,7 +31,7 @@
   "devDependencies": {
     "@sanvad/config": "workspace:*",
     "@types/node": "catalog:",
-    "concurrently": "^9.0.0",
+    "concurrently": "^10.1.0",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
