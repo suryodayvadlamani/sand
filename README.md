@@ -1,0 +1,58 @@
+# Sanvad
+
+Interview practice with AI feedback. Answer a question, get scored on five things, then try again.
+
+## Run it
+
+You need Node 24.3 or newer. Docker is optional.
+
+```sh
+corepack enable        # once, so `pnpm` works (use sudo if Node is in a system folder)
+pnpm install
+pnpm env:create        # writes .env with a fresh sign-in secret
+pnpm infra:local       # Postgres and Redis. Leave open and use a second terminal.
+
+pnpm db:setup          # tables and 24 practice questions
+pnpm dev               # web http://localhost:3000, API http://localhost:4000
+```
+
+The first `infra:local` compiles Redis, which takes a minute or two. With Docker, `pnpm infra:docker` does the same job and adds Grafana on port 3001.
+
+Sign-in codes are printed in the `pnpm dev` output until you set `SMTP_URL`.
+
+**Feedback is simulated until you add a key.** To use Claude, set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env`, then restart. Each answer then costs money, up to the daily limits in the same file.
+
+**Mobile:** with the API running, `pnpm dev:mobile`, then open it in a simulator or a development build. On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to your computer's network address.
+
+**Admin page** (`/admin/usage`): `update users set role = 'admin' where email = '…';`
+
+## Where things are
+
+| Path                  | What it holds                                                          |
+| --------------------- | ---------------------------------------------------------------------- |
+| `apps/api`            | NestJS API: sign-in, practice, credits, privacy                        |
+| `apps/worker`         | Background jobs, and the evaluation runner                             |
+| `apps/web`            | Next.js: landing, pricing, blog and the app                            |
+| `apps/mobile`         | Expo app                                                               |
+| `packages/theme`      | Colours, type and spacing for web and mobile                           |
+| `packages/domain`     | Business rules with no framework                                       |
+| `packages/contracts`  | Request and response schemas, and OpenAPI                              |
+| `packages/api-client` | API client, data hooks and the practice flow, shared by web and mobile |
+| `packages/db`         | Schema, migrations and seed questions                                  |
+| `packages/ai`         | Prompts, model settings, prices and evaluation scoring                 |
+| `packages/server`     | Nest modules shared by the API and worker                              |
+| `infra`               | Docker Compose, Dockerfile, Grafana dashboard and alerts               |
+| `docs`                | [Decisions](docs/adr/README.md) and [runbooks](docs/runbooks)          |
+
+## Check your work
+
+```sh
+pnpm check       # lint, types, unit tests and builds
+pnpm test:e2e    # API, worker and browser tests against throwaway databases
+```
+
+The browser tests need Chromium once: `pnpm --filter @sanvad/web exec playwright install chromium`.
+
+## Change the look
+
+Edit `packages/theme/src/tokens.ts` and run `pnpm --filter @sanvad/theme build`. Web and mobile both update, and the tests fail if any text drops below WCAG AA contrast.

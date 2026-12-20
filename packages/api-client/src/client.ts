@@ -1,0 +1,101 @@
+import {
+  acceptedSchema,
+  aiUsageSchema,
+  attemptPageSchema,
+  attemptSchema,
+  consentSchema,
+  creditsSchema,
+  dataExportSchema,
+  hintSchema,
+  meSchema,
+  profileSchema,
+  questionSchema,
+  type Competency,
+  type DeleteAccount,
+  type PracticeStreamEvent,
+  type RecordConsent,
+  type SubmitAnswer,
+  type UpdateProfile,
+} from '@sanvad/contracts';
+import type { z } from 'zod';
+import { NetworkError, toApiError } from './errors.js';
+import { readPracticeEvents } from './event-stream.js';
+
+export type ApiClientOptions = {
+  baseUrl: string;
+  /** Defaults to the global fetch. Mobile passes one that can stream. */
+  fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /** Extra headers per request. Mobile sends its stored session here; the web relies on cookies. */
+  headers?: () => Record<string, string> | Promise<Record<string, string>>;
+  credentials?: RequestCredentials;
+};
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+/** Typed access to every endpoint. Responses are checked against the shared contracts. */
+export function createApiClient(options: ApiClientOptions) {
+  const doFetch = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
+
+  async function send(method: Method, path: string, body?: object): Promise<Response> {
+    const init: RequestInit = {
+      method,
+      credentials: options.credentials ?? 'include',
+      headers: {
+        ...(await options.headers?.()),
+        ...(body && { 'content-type': 'application/json' }),
+      },
+      ...(body && { body: JSON.stringify(body) }),
+    };
+    let response: Response;
+    try {
+      response = await doFetch(`${options.baseUrl}${path}`, init);
+    } catch (cause) {
+      throw new NetworkError('The request did not reach the server', { cause });
+    }
+    if (!response.ok) throw await toApiError(response);
+    return response;
+  }
+
+  async function call<T>(
+    schema: z.ZodType<T>,
+    method: Method,
+    path: string,
+    body?: object,
+  ): Promise<T> {
+    const response = await send(method, path, body);
+    return schema.parse(await response.json());
+  }
+
+  return {
+    me: () => call(meSchema, 'GET', '/v1/me'),
+    saveProfile: (input: UpdateProfile) => call(profileSchema, 'PUT', '/v1/profile', input),
+    recordConsent: (input: RecordConsent) => call(consentSchema, 'POST', '/v1/consents', input),
+    credits: () => call(creditsSchema, 'GET', '/v1/credits'),
+    nextQuestion: (competency?: Competency) =>
+      call(
+        questionSchema,
+        'GET',
+        `/v1/practice/questions/next${competency ? `?competency=${competency}` : ''}`,
+      ),
+    hint: (questionId: string) =>
+      call(hintSchema, 'GET', `/v1/practice/questions/${questionId}/hint`),
+    skipQuestion: async (questionId: string): Promise<void> => {
+      await send('POST', `/v1/practice/questions/${questionId}/skip`);
+    },
+    attempts: (cursor?: string) =>
+      call(
+        attemptPageSchema,
+        'GET',
+        `/v1/practice/attempts${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+      ),
+    attempt: (id: string) => call(attemptSchema, 'GET', `/v1/practice/attempts/${id}`),
+    async *submitAnswer(input: SubmitAnswer): AsyncGenerator<PracticeStreamEvent> {
+      yield* readPracticeEvents(await send('POST', '/v1/practice/attempts', input));
+    },
+    exportData: () => call(dataExportSchema, 'GET', '/v1/privacy/export'),
+    deleteAccount: (input: DeleteAccount) =>
+      call(acceptedSchema, 'DELETE', '/v1/privacy/account', input),
+    aiUsage: (days: number) => call(aiUsageSchema, 'GET', `/v1/admin/ai-usage?days=${days}`),
+  };
+}

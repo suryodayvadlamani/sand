@@ -1,0 +1,77 @@
+{
+  "source": "placeholder",
+  "cases": [
+    {
+      "id": "placeholder-strong",
+      "question": {
+        "prompt": "Walk me through a time you found the real cause of a recurring problem.",
+        "competency": "problem_solving",
+        "difficulty": "medium",
+        "lookFor": ["symptom versus cause", "method used", "fix", "proof it stopped recurring"]
+      },
+      "profile": {
+        "targetRole": "Backend engineer",
+        "experienceLevel": "mid",
+        "yearsOfExperience": 4,
+        "skills": ["Node.js", "PostgreSQL"],
+        "experienceSummary": "Builds payment services."
+      },
+      "answer": "Our payment retries failed every Monday morning. Everyone blamed the bank. I compared failed requests for six weeks and saw they all started just after our weekly batch job. The job held a lock on the payments table for nine minutes. I split it into batches of 500 rows so the lock lasted under a second, and added an alert on lock time. Failures went from about 400 each Monday to none in the next two months. I chose batching over moving to a replica because the team could ship it in a day.",
+      "humanScores": {
+        "relevance": 5,
+        "structure": 5,
+        "evidence": 5,
+        "depth": 4,
+        "clarity": 5
+      }
+    },
+    {
+      "id": "placeholder-middling",
+      "question": {
+        "prompt": "Walk me through a time you found the real cause of a recurring problem.",
+        "competency": "problem_solving",
+        "difficulty": "medium",
+        "lookFor": ["symptom versus cause", "method used", "fix", "proof it stopped recurring"]
+      },
+      "profile": {
+        "targetRole": "Backend engineer",
+        "experienceLevel": "mid",
+        "yearsOfExperience": 4,
+        "skills": ["Node.js", "PostgreSQL"],
+        "experienceSummary": "Builds payment services."
+      },
+      "answer": "We had an issue where the app was slow again and again. I checked the logs and found that a query was slow, so I added an index and it became faster. After that the users were happy and my manager appreciated it.",
+      "humanScores": {
+        "relevance": 4,
+        "structure": 3,
+        "evidence": 3,
+        "depth": 2,
+        "clarity": 3
+      }
+    },
+    {
+      "id": "placeholder-weak",
+      "question": {
+        "prompt": "Walk me through a time you found the real cause of a recurring problem.",
+        "competency": "problem_solving",
+        "difficulty": "medium",
+        "lookFor": ["symptom versus cause", "method used", "fix", "proof it stopped recurring"]
+      },
+      "profile": {
+        "targetRole": "Backend engineer",
+        "experienceLevel": "mid",
+        "yearsOfExperience": 4,
+        "skills": ["Node.js", "PostgreSQL"],
+        "experienceSummary": "Builds payment services."
+      },
+      "answer": "I am a very good problem solver. Whenever there is any problem I always find the root cause because I am hard working and I never give up. My team always comes to me.",
+      "humanScores": {
+        "relevance": 2,
+        "structure": 1,
+        "evidence": 1,
+        "depth": 1,
+        "clarity": 3
+      }
+    }
+  ]
+}

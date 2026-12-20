@@ -1,0 +1,133 @@
+import { z } from 'zod';
+import { createDocument, type ZodOpenApiResponsesObject } from 'zod-openapi';
+import {
+  acceptedSchema,
+  aiUsageQuerySchema,
+  aiUsageSchema,
+  creditsSchema,
+  dataExportSchema,
+  deleteAccountSchema,
+} from './account.js';
+import { errorBodySchema } from './errors.js';
+import {
+  attemptPageSchema,
+  attemptSchema,
+  hintSchema,
+  listAttemptsQuerySchema,
+  nextQuestionQuerySchema,
+  practiceStreamEventSchema,
+  questionSchema,
+  submitAnswerSchema,
+} from './practice.js';
+import {
+  consentSchema,
+  meSchema,
+  profileSchema,
+  recordConsentSchema,
+  updateProfileSchema,
+} from './profile.js';
+
+const errors: ZodOpenApiResponsesObject = {
+  default: {
+    description: 'Any failure, with a stable error code',
+    content: { 'application/json': { schema: errorBodySchema } },
+  },
+};
+const ok = (schema: z.ZodType, description = 'Success'): ZodOpenApiResponsesObject => ({
+  '200': { description, content: { 'application/json': { schema } } },
+  ...errors,
+});
+const noContent: ZodOpenApiResponsesObject = { '204': { description: 'Done' }, ...errors };
+const body = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
+const idPath = { path: z.object({ id: z.uuid() }) };
+
+/** OpenAPI 3.1 description of the public API, generated from the same schemas that validate it. */
+export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
+  createDocument({
+    openapi: '3.1.0',
+    info: { title: 'Sanvad API', version: '1.0.0' },
+    servers: [{ url: 'http://localhost:4000', description: 'Local' }],
+    security: [{ session: [] }],
+    components: {
+      securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'sanvad.session_token' } },
+    },
+    paths: {
+      '/v1/me': {
+        get: { summary: 'Signed-in person, profile and balance', responses: ok(meSchema) },
+      },
+      '/v1/profile': {
+        put: {
+          summary: 'Create or replace the profile',
+          requestBody: body(updateProfileSchema),
+          responses: ok(profileSchema),
+        },
+      },
+      '/v1/consents': {
+        post: {
+          summary: 'Record a consent decision',
+          requestBody: body(recordConsentSchema),
+          responses: ok(consentSchema),
+        },
+      },
+      '/v1/practice/questions/next': {
+        get: {
+          summary: 'Next practice question',
+          requestParams: { query: nextQuestionQuerySchema },
+          responses: ok(questionSchema),
+        },
+      },
+      '/v1/practice/questions/{id}/hint': {
+        get: { summary: 'Hint for a question', requestParams: idPath, responses: ok(hintSchema) },
+      },
+      '/v1/practice/questions/{id}/skip': {
+        post: { summary: 'Skip a question', requestParams: idPath, responses: noContent },
+      },
+      '/v1/practice/attempts': {
+        get: {
+          summary: 'Past attempts, newest first',
+          requestParams: { query: listAttemptsQuerySchema },
+          responses: ok(attemptPageSchema),
+        },
+        post: {
+          summary: 'Submit an answer and stream its feedback',
+          requestBody: body(submitAnswerSchema),
+          responses: {
+            '200': {
+              description: 'Server-sent events; each data line is a PracticeStreamEvent',
+              content: { 'text/event-stream': { schema: practiceStreamEventSchema } },
+            },
+            ...errors,
+          },
+        },
+      },
+      '/v1/practice/attempts/{id}': {
+        get: { summary: 'One attempt', requestParams: idPath, responses: ok(attemptSchema) },
+      },
+      '/v1/credits': {
+        get: { summary: 'Credit balance and recent entries', responses: ok(creditsSchema) },
+      },
+      '/v1/privacy/export': {
+        get: { summary: 'Download my data', responses: ok(dataExportSchema) },
+      },
+      '/v1/privacy/account': {
+        delete: {
+          summary: 'Delete my account and data',
+          requestBody: body(deleteAccountSchema),
+          responses: {
+            '202': {
+              description: 'Deletion queued',
+              content: { 'application/json': { schema: acceptedSchema } },
+            },
+            ...errors,
+          },
+        },
+      },
+      '/v1/admin/ai-usage': {
+        get: {
+          summary: 'AI cost and usage (admin only)',
+          requestParams: { query: aiUsageQuerySchema },
+          responses: ok(aiUsageSchema),
+        },
+      },
+    },
+  });

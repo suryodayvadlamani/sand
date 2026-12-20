@@ -1,0 +1,1 @@
+{ "extends": "@sanvad/config/tsconfig/library.json", "compilerOptions": { "types": ["node"] } }

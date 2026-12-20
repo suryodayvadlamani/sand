@@ -1,0 +1,10 @@
+{
+  "extends": "@sanvad/config/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src", "test", "vitest.e2e.config.ts"]
+}

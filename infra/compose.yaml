@@ -1,0 +1,21 @@
+# Local Postgres, Redis and telemetry. Uses the same ports as `pnpm infra:local`, so run one or the other.
+name: sanvad
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg17
+    environment: { POSTGRES_USER: sanvad, POSTGRES_PASSWORD: sanvad, POSTGRES_DB: sanvad }
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U sanvad'], interval: 5s, retries: 10 }
+  redis:
+    image: redis:8.8.6
+    # Queued jobs must survive a restart and must never be evicted.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports: ['127.0.0.1:6380:6379']
+    volumes: ['redis:/data']
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, retries: 10 }
+  telemetry:
+    # OpenTelemetry collector with Grafana, Prometheus, Tempo and Loki. Grafana: http://localhost:3001
+    image: grafana/otel-lgtm:0.44.0
+    ports: ['127.0.0.1:3001:3000', '127.0.0.1:4318:4318']
+volumes: { postgres: {}, redis: {} }

@@ -1,0 +1,53 @@
+# Prometheus alert rules, accepted by Grafana Cloud and any Prometheus-compatible backend.
+# Every alert links to a runbook in docs/runbooks.
+groups:
+  - name: sanvad
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+            / sum(rate(http_server_request_duration_seconds_count[5m])) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: More than 2% of API requests are failing
+          runbook: docs/runbooks/api-errors.md
+      - alert: SlowFeedback
+        # 15 seconds is a starting target. Tighten it once real latency is known.
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(sanvad_ai_duration_milliseconds_bucket{call_type="practice_feedback"}[10m]))) > 15000
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: 95th percentile practice feedback takes longer than 15 seconds
+          runbook: docs/runbooks/ai-feedback.md
+      - alert: RefusalOrFailureSpike
+        expr: |
+          sum(rate(sanvad_ai_calls_total{status!="succeeded"}[15m]))
+            / sum(rate(sanvad_ai_calls_total[15m])) > 0.05
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: More than 5% of model calls are refused, invalid or failing
+          runbook: docs/runbooks/ai-feedback.md
+      - alert: AiSpendNearLimit
+        # 80% of AI_GLOBAL_DAILY_LIMIT_USD (20). Change both together.
+        expr: sum(increase(sanvad_ai_cost_total[24h])) / 1e6 > 16
+        labels: { severity: page }
+        annotations:
+          summary: AI spend over the last 24 hours is above 80% of the daily limit
+          runbook: docs/runbooks/ai-spend.md
+      - alert: QueueStuck
+        expr: max by (queue) (sanvad_queue_oldest_waiting_age_seconds) > 300
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: 'A job in {{ $labels.queue }} has waited more than 5 minutes'
+          runbook: docs/runbooks/queue.md
+      - alert: JobsFailed
+        expr: max by (queue) (sanvad_queue_jobs{queue="privacy", state="failed"}) > 0
+        labels: { severity: page }
+        annotations:
+          summary: An account deletion has failed for good
+          runbook: docs/runbooks/queue.md

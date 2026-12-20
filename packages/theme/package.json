@@ -1,0 +1,31 @@
+{
+  "name": "@sanvad/theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./web.css": "./dist/web.css",
+    "./native.css": "./dist/native.css",
+    "./nativewind": {
+      "types": "./dist/nativewind.d.ts",
+      "default": "./dist/nativewind.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node dist/build-css.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@sanvad/config": "workspace:*"
+  }
+}

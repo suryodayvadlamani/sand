@@ -1,0 +1,4 @@
+{
+  "extends": "@sanvad/config/tsconfig/library.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "jsx": "react-jsx" }
+}

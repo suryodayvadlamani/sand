@@ -1,0 +1,47 @@
+{
+  "name": "@sanvad/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3000",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@better-auth/passkey": "1.7.31",
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.0",
+    "@sanvad/api-client": "workspace:*",
+    "@sanvad/contracts": "workspace:*",
+    "@sanvad/domain": "workspace:*",
+    "@sanvad/theme": "workspace:*",
+    "@sentry/nextjs": "^11.28.0",
+    "@tanstack/react-query": "catalog:",
+    "better-auth": "catalog:",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "next-themes": "^0.4.6",
+    "radix-ui": "^1.9.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwind-merge": "^3.7.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.66.0",
+    "@sanvad/config": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "tailwindcss": "^4.3.5",
+    "typescript": "catalog:"
+  }
+}

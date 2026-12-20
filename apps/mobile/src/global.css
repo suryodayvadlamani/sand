@@ -1,0 +1,6 @@
+/* Full path on purpose: Tailwind 3 ignores package exports. If this file can't be
+   found, NativeWind hangs without an error; run `pnpm exec tailwindcss -i src/global.css` to see why. */
+@import '@sanvad/theme/dist/native.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

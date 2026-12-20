@@ -1,0 +1,1 @@
+{ "extends": "@sanvad/config/tsconfig/node.json" }

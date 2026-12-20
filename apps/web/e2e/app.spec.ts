@@ -1,0 +1,132 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { onboard, signUp } from './sign-in';
+
+const ANSWER =
+  'I led our billing migration, split it into four steps, and cut failed payments by 32 percent in two months.';
+
+async function expectAccessible(page: Page): Promise<void> {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(
+      violations.map(({ id, nodes }) => ({
+        id,
+        colorScheme,
+        targets: nodes.map((node) => node.target),
+      })),
+    ).toEqual([]);
+  }
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** Collects script errors and blocked resources, which would reveal a broken security policy. */
+function watchForErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (/Content Security Policy|hydrat/i.test(message.text())) errors.push(message.text());
+  });
+  return errors;
+}
+
+test.describe('public pages', () => {
+  for (const path of [
+    '/',
+    '/pricing',
+    '/blog',
+    '/blog/when-you-do-not-have-numbers',
+    '/privacy',
+    '/sign-in',
+  ]) {
+    test(`${path} is accessible and runs under the security policy`, async ({ page }) => {
+      const errors = watchForErrors(page);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expectAccessible(page);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('search engines get titles, canonical links and a sitemap', async ({ page, request }) => {
+    await page.goto('/blog/when-you-do-not-have-numbers');
+    await expect(page).toHaveTitle(/numbers.*\| Sanvad/);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      /\/blog\/when-you-do-not-have-numbers$/,
+    );
+    expect(
+      JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? ''),
+    ).toMatchObject({ '@type': 'BlogPosting' });
+    expect(await (await request.get('/sitemap.xml')).text()).toContain(
+      '/blog/when-you-do-not-have-numbers',
+    );
+    expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /practice');
+    expect((await request.get('/blog/unknown')).status()).toBe(404);
+  });
+});
+
+test('signed-out visitors are sent to sign in', async ({ page }) => {
+  await page.goto('/practice');
+  await expect(page).toHaveURL(/sign-in/);
+});
+
+test('a new person can practise, retry, review and delete their account', async ({ page }) => {
+  test.slow();
+  const errors = watchForErrors(page);
+  const email = await signUp(page);
+  await expectAccessible(page);
+  await onboard(page);
+  await expect(page.getByText('10 credits')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await expect(page.getByRole('status').first()).toBeVisible();
+  const submit = page.getByRole('button', { name: 'Get feedback' });
+  await page.getByLabel('Your answer').fill('Too short');
+  await expect(submit).toBeDisabled();
+  await page.getByLabel('Your answer').fill(ANSWER);
+  // The draft is kept on the device.
+  await page.reload();
+  await expect(page.getByLabel('Your answer')).toHaveValue(ANSWER);
+
+  await submit.click();
+  await expect(page.getByText('This is simulated feedback')).toBeVisible();
+  await expect(page.getByRole('meter')).toHaveCount(5);
+  await expect(page.getByText('9 credits')).toBeVisible();
+  await expectAccessible(page);
+
+  const question = await page.getByRole('heading', { level: 1 }).textContent();
+  await page.getByRole('button', { name: 'Try this question again' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(question ?? '');
+  await expect(page.getByLabel('Your answer')).toHaveValue('');
+
+  await page.getByRole('link', { name: 'History' }).click();
+  await page.getByRole('link', { name: new RegExp(question?.slice(0, 30) ?? '') }).click();
+  await expect(page.getByText(ANSWER)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expectAccessible(page);
+  await page.getByLabel(/to confirm/).fill(email);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/practice');
+  await expect(page).toHaveURL(/sign-in/);
+  expect(errors).toEqual([]);
+});
+
+test('an answer written offline is sent when the connection returns', async ({ page, context }) => {
+  await signUp(page);
+  await onboard(page);
+  await page.getByLabel('Your answer').fill(ANSWER);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Get feedback' }).click();
+  await expect(page.getByText('You are offline')).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole('meter')).toHaveCount(5);
+  await expect(page.getByText('9 credits')).toBeVisible();
+});

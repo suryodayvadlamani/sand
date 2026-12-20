@@ -1,0 +1,4 @@
+{
+  "extends": "@sanvad/config/tsconfig/node.json",
+  "compilerOptions": { "declaration": false, "declarationMap": false }
+}
