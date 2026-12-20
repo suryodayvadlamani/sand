@@ -20,7 +20,7 @@
     "@sanvad/contracts": "workspace:*",
     "@sanvad/domain": "workspace:*",
     "@sanvad/theme": "workspace:*",
-    "@sentry/react-native": "~8.28.1",
+    "@sentry/react-native": "~8.39.0",
     "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",
     "expo": "~58.1.4",
