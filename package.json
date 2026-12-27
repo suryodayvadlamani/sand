@@ -29,7 +29,7 @@
     "embedded-postgres": "17.10.0-beta.17",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "redis-memory-server": "0.18.1",
+    "redis-memory-server": "0.18.2",
     "turbo": "2.11.17",
     "typescript": "catalog:"
   }
