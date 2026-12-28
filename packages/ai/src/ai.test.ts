@@ -1,9 +1,15 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   costMicroUsd,
+  AI_TASKS,
+  CALL_TYPES,
   dataBlock,
-  DEFAULT_MODEL_SETTINGS,
+  EFFORT_LEVELS,
+  MAX_OUTPUT_TOKENS_LIMIT,
+  MODEL_IDS,
+  modelEnvNames,
   evaluationSetSchema,
   practiceFeedbackRequest,
   summarize,
@@ -16,6 +22,44 @@ const question = {
   difficulty: 'easy',
   lookFor: ['a real mistake'],
 } as const;
+
+/**
+ * The words of every prompt version that has shipped. Changing a prompt's text
+ * means giving it a new version and adding its hash here; an old version's
+ * hash never changes, so the call log's prompt_version always names one text.
+ */
+const PROMPT_HASHES: Record<string, string> = {
+  'practice-feedback/1': 'fabde323cc867e6f6bf4abdd48bd0921b8207e880598b68cf848259cb817873e',
+};
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+describe('task registry', () => {
+  it.each(CALL_TYPES)('has valid model settings for %s', (callType) => {
+    const { model } = AI_TASKS[callType];
+    expect(MODEL_IDS).toContain(model.model);
+    expect(EFFORT_LEVELS).toContain(model.effort);
+    expect(model.maxOutputTokens).toBeGreaterThan(0);
+    expect(model.maxOutputTokens).toBeLessThanOrEqual(MAX_OUTPUT_TOKENS_LIMIT);
+  });
+  it('gives every task its own prompt version', () => {
+    const versions = CALL_TYPES.map((callType) => AI_TASKS[callType].prompt.version);
+    expect(new Set(versions).size).toBe(versions.length);
+  });
+  it.each(CALL_TYPES)('bumps the prompt version of %s when its words change', (callType) => {
+    const { version, instructions } = AI_TASKS[callType].prompt;
+    expect(
+      PROMPT_HASHES[version],
+      `New prompt text for ${callType}: give it a new version and add its hash to PROMPT_HASHES`,
+    ).toBe(sha256(instructions));
+  });
+  it('names the environment overrides after the task', () => {
+    expect(modelEnvNames('practice_feedback')).toEqual({
+      model: 'AI_PRACTICE_FEEDBACK_MODEL',
+      effort: 'AI_PRACTICE_FEEDBACK_EFFORT',
+      maxOutputTokens: 'AI_PRACTICE_FEEDBACK_MAX_OUTPUT_TOKENS',
+    });
+  });
+});
 
 describe('data blocks', () => {
   it('cannot be closed by the text they hold', () => {
@@ -38,6 +82,16 @@ describe('practice feedback request', () => {
     const [a, b] = [build('First answer'), build('Second answer')];
     expect([a.instructions, a.stableContext]).toEqual([b.instructions, b.stableContext]);
     expect(a.input).not.toBe(b.input);
+  });
+  it('takes its prompt, version and schema from the registry', () => {
+    const request = build('An answer');
+    const task = AI_TASKS.practice_feedback;
+    expect(request).toMatchObject({
+      callType: 'practice_feedback',
+      promptVersion: task.prompt.version,
+      instructions: task.prompt.instructions,
+    });
+    expect(request.outputSchema).toBe(task.outputSchema);
   });
   it('never places the answer in the instructions', () => {
     const request = build('UNIQUE-MARKER');
@@ -65,9 +119,7 @@ describe('cost', () => {
     expect(costMicroUsd('unknown', usage)).toBeGreaterThan(costMicroUsd('claude-opus-5-5', usage));
   });
   it('reserves more than a typical call costs', () => {
-    expect(worstCaseCostMicroUsd(DEFAULT_MODEL_SETTINGS.practice_feedback, 12_000)).toBeGreaterThan(
-      27_800,
-    );
+    expect(worstCaseCostMicroUsd(AI_TASKS.practice_feedback.model, 12_000)).toBeGreaterThan(27_800);
   });
 });
 

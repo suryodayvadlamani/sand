@@ -1,3 +1,4 @@
+import { AI_TASKS, CALL_TYPES } from '@sanvad/ai';
 import { partialFeedbackSchema } from '@sanvad/contracts';
 import { Writable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,35 @@ describe('configuration', () => {
       callsPerMinute: 10,
     });
   });
+  it('uses each task registry entry when no override is set', () => {
+    const { models } = loadBaseConfig({ ...env, AI_PRACTICE_FEEDBACK_MODEL: '' }).ai;
+    expect(Object.keys(models)).toEqual(CALL_TYPES);
+    for (const callType of CALL_TYPES) expect(models[callType]).toEqual(AI_TASKS[callType].model);
+  });
+  it('keeps today’s practice feedback defaults', () => {
+    expect(loadBaseConfig(env).ai.models.practice_feedback).toEqual({
+      model: 'claude-opus-5-5',
+      effort: 'low',
+      maxOutputTokens: 6_000,
+    });
+  });
+  it('overrides one call type from its own variables', () => {
+    expect(
+      loadBaseConfig({
+        ...env,
+        AI_PRACTICE_FEEDBACK_MODEL: 'claude-haiku-5-5',
+        AI_PRACTICE_FEEDBACK_EFFORT: 'medium',
+        AI_PRACTICE_FEEDBACK_MAX_OUTPUT_TOKENS: '4000',
+      }).ai.models.practice_feedback,
+    ).toEqual({ model: 'claude-haiku-5-5', effort: 'medium', maxOutputTokens: 4_000 });
+  });
   it.each([
+    ['an unknown model', { AI_PRACTICE_FEEDBACK_MODEL: 'gpt-x' }, /AI_PRACTICE_FEEDBACK_MODEL/],
+    [
+      'an output cap above the limit',
+      { AI_PRACTICE_FEEDBACK_MAX_OUTPUT_TOKENS: '500000' },
+      /AI_PRACTICE_FEEDBACK_MAX_OUTPUT_TOKENS/,
+    ],
     ['simulated feedback in production', { NODE_ENV: 'production' }, /AI_PROVIDER/],
     [
       'Anthropic without a key',

@@ -64,6 +64,7 @@ export function AiUsageReport() {
                     'Input',
                     'Cached',
                     'Output',
+                    'Total',
                     'Cost',
                     'Avg time',
                   ].map((heading) => (
@@ -89,6 +90,7 @@ export function AiUsageReport() {
                       count.format(row.inputTokens),
                       count.format(row.cachedInputTokens),
                       count.format(row.outputTokens),
+                      count.format(row.totalTokens),
                       usd(row.costMicroUsd, 4),
                       `${(row.averageLatencyMs / 1_000).toFixed(1)} s`,
                     ].map((value, index) => (

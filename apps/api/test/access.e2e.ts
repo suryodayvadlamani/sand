@@ -34,7 +34,9 @@ describe('access control', () => {
     ['POST', '/v1/practice/attempts'],
     ['GET', '/v1/privacy/export'],
     ['DELETE', '/v1/privacy/account'],
+    ['GET', '/v1/usage'],
     ['GET', '/v1/admin/ai-usage'],
+    ['GET', '/v1/admin/ai-usage/by-user'],
   ] as const)('%s %s needs a session', async (method, url) => {
     const response = await new Person(api).request(method, url);
     expect([response.statusCode, errorCode(response)]).toEqual([401, 'UNAUTHENTICATED']);

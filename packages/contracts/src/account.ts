@@ -1,4 +1,4 @@
-import { LEDGER_KINDS } from '@sanvad/domain';
+import { LEDGER_KINDS, MAX_USAGE_PERIODS, USAGE_PERIODS } from '@sanvad/domain';
 import { z } from 'zod';
 import { attemptSchema } from './practice.js';
 import { consentSchema, profileSchema } from './profile.js';
@@ -57,6 +57,8 @@ export const aiUsageRowSchema = z.object({
   inputTokens: z.number().int(),
   cachedInputTokens: z.number().int(),
   outputTokens: z.number().int(),
+  /** Input, cached input and output together. */
+  totalTokens: z.number().int(),
   costMicroUsd: z.number().int(),
   averageLatencyMs: z.number().int(),
 });
@@ -70,3 +72,53 @@ export const aiUsageSchema = z
   })
   .meta({ id: 'AiUsage' });
 export type AiUsage = z.infer<typeof aiUsageSchema>;
+
+/** At most this many rows are returned; `truncated` says when more were left out. */
+export const MAX_USER_USAGE_ROWS = 500;
+
+export const aiUserUsageQuerySchema = z.strictObject({
+  period: z.enum(USAGE_PERIODS).default('day'),
+  /** How many periods to cover, counting the current one. */
+  periods: z.coerce.number().int().min(1).max(MAX_USAGE_PERIODS).default(7),
+  userId: z.string().min(1).max(64).optional(),
+});
+export type AiUserUsageQuery = z.infer<typeof aiUserUsageQuerySchema>;
+
+export const aiUserUsageRowSchema = z.object({
+  userId: z.string(),
+  /** First day of the period, in UTC. */
+  periodStart: z.iso.date(),
+  calls: z.number().int(),
+  inputTokens: z.number().int(),
+  cachedInputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  totalTokens: z.number().int(),
+  costMicroUsd: z.number().int(),
+});
+export const aiUserUsageSchema = z
+  .object({
+    period: z.enum(USAGE_PERIODS),
+    periods: z.number().int(),
+    since: z.iso.datetime(),
+    rows: z.array(aiUserUsageRowSchema),
+    truncated: z.boolean(),
+  })
+  .meta({ id: 'AiUserUsage' });
+export type AiUserUsage = z.infer<typeof aiUserUsageSchema>;
+
+/** The signed-in person's own usage. There is no user id: it always comes from the session. */
+export const myUsageQuerySchema = aiUserUsageQuerySchema.omit({ userId: true });
+export type MyUsageQuery = z.infer<typeof myUsageQuerySchema>;
+
+const usageTotalsSchema = aiUserUsageRowSchema.omit({ userId: true, periodStart: true });
+export const myUsageRowSchema = aiUserUsageRowSchema.omit({ userId: true });
+export const myUsageSchema = z
+  .object({
+    period: z.enum(USAGE_PERIODS),
+    periods: z.number().int(),
+    since: z.iso.datetime(),
+    rows: z.array(myUsageRowSchema),
+    totals: usageTotalsSchema,
+  })
+  .meta({ id: 'MyUsage' });
+export type MyUsage = z.infer<typeof myUsageSchema>;

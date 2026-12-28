@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Span } from '@opentelemetry/api';
 import {
+  AI_TASKS,
   worstCaseCostMicroUsd,
   type ModelSettings,
   type StructuredRequest,
@@ -62,6 +63,8 @@ export class AiService {
   /** Checks limits before any work starts. Throws an AppError when the call is not allowed. */
   async admit(request: StructuredRequest<unknown>, owner: Owner): Promise<AiTicket> {
     const { callType } = request;
+    assertFromRegistry(request);
+    // The task's registry entry, with any AI_<TASK>_* override applied at startup.
     const settings = this.config.ai.models[callType];
     await this.rateLimiter.consume(
       { name: `ai:${callType}`, max: this.config.ai.callsPerMinute, windowSeconds: 60 },
@@ -163,6 +166,18 @@ export class AiService {
         );
       }
     }
+  }
+}
+
+/**
+ * Every prompt sent must be the one in packages/ai/src/ai-tasks.ts, so the
+ * logged prompt version always names the words that were sent. A mismatch is a
+ * bug in the code, never something a person can cause.
+ */
+function assertFromRegistry(request: StructuredRequest<unknown>): void {
+  const { prompt } = AI_TASKS[request.callType];
+  if (request.promptVersion !== prompt.version || request.instructions !== prompt.instructions) {
+    throw new Error(`Request for ${request.callType} was not built from its task registry entry`);
   }
 }
 

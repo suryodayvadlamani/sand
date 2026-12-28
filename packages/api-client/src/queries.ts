@@ -1,5 +1,7 @@
 import {
   CONSENT_VERSION,
+  type AiUserUsageQuery,
+  type MyUsageQuery,
   type ConsentPurpose,
   type Me,
   type UpdateProfile,
@@ -14,6 +16,8 @@ export const queryKeys = {
   attempts: ['attempts'],
   attempt: (id: string) => ['attempt', id],
   aiUsage: (days: number) => ['ai-usage', days],
+  aiUserUsage: (query: AiUserUsageQuery) => ['ai-usage', 'by-user', query],
+  myUsage: (query: MyUsageQuery) => ['my-usage', query],
 } as const;
 
 const MAX_RETRIES = 2;
@@ -73,6 +77,19 @@ export function useAttempts() {
 export function useAttempt(id: string) {
   const { client } = useApi();
   return useQuery({ queryKey: queryKeys.attempt(id), queryFn: () => client.attempt(id) });
+}
+
+export function useMyUsage(query: MyUsageQuery) {
+  const { client } = useApi();
+  return useQuery({ queryKey: queryKeys.myUsage(query), queryFn: () => client.myUsage(query) });
+}
+
+export function useAiUserUsage(query: AiUserUsageQuery) {
+  const { client } = useApi();
+  return useQuery({
+    queryKey: queryKeys.aiUserUsage(query),
+    queryFn: () => client.aiUserUsage(query),
+  });
 }
 
 export function useAiUsage(days: number) {

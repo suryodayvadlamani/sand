@@ -9,6 +9,7 @@ import { HealthController } from './health/health.controller.js';
 import { ErrorFilter } from './http/error.filter.js';
 import { PracticeModule } from './practice/practice.module.js';
 import { ProfileModule } from './profile/profile.module.js';
+import { UsageModule } from './usage/usage.module.js';
 
 @Global()
 @Module({
@@ -30,6 +31,7 @@ export class AppModule {
         PracticeModule,
         AccountModule,
         AdminModule,
+        UsageModule,
       ],
       controllers: [HealthController],
       providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],

@@ -13,6 +13,7 @@ const ONBOARDING = '/onboarding';
 const LINKS = [
   { href: '/practice', label: 'Practice' },
   { href: '/history', label: 'History' },
+  { href: '/usage', label: 'Usage' },
   { href: '/settings', label: 'Settings' },
 ];
 

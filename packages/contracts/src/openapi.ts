@@ -4,7 +4,11 @@ import {
   acceptedSchema,
   aiUsageQuerySchema,
   aiUsageSchema,
+  aiUserUsageQuerySchema,
+  aiUserUsageSchema,
   creditsSchema,
+  myUsageQuerySchema,
+  myUsageSchema,
   dataExportSchema,
   deleteAccountSchema,
 } from './account.js';
@@ -127,6 +131,20 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           summary: 'AI cost and usage (admin only)',
           requestParams: { query: aiUsageQuerySchema },
           responses: ok(aiUsageSchema),
+        },
+      },
+      '/v1/usage': {
+        get: {
+          summary: 'Your own AI tokens and cost per day, week or month',
+          requestParams: { query: myUsageQuerySchema },
+          responses: ok(myUsageSchema),
+        },
+      },
+      '/v1/admin/ai-usage/by-user': {
+        get: {
+          summary: 'Tokens and cost per person per day, week or month (admin only)',
+          requestParams: { query: aiUserUsageQuerySchema },
+          responses: ok(aiUserUsageSchema),
         },
       },
     },

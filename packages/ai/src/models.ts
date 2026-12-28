@@ -1,21 +1,13 @@
 export const MODEL_IDS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 
-export const CALL_TYPES = ['practice_feedback'] as const;
-export type CallType = (typeof CALL_TYPES)[number];
-
 export const EFFORT_LEVELS = ['low', 'medium', 'high'] as const;
 export type Effort = (typeof EFFORT_LEVELS)[number];
 
 export type ModelSettings = { model: ModelId; effort: Effort; maxOutputTokens: number };
 
-/**
- * Defaults until the evaluation set picks a model per call type. The output cap
- * covers thinking as well as the visible answer.
- */
-export const DEFAULT_MODEL_SETTINGS: Record<CallType, ModelSettings> = {
-  practice_feedback: { model: 'claude-opus-5-5', effort: 'low', maxOutputTokens: 6_000 },
-};
+/** Highest output cap the supported models accept on a streamed request. */
+export const MAX_OUTPUT_TOKENS_LIMIT = 128_000;
 
 type Price = { input: number; cacheRead: number; cacheWrite: number; output: number };
 
@@ -42,6 +34,10 @@ export type TokenUsage = {
   cacheWriteTokens: number;
   outputTokens: number;
 };
+
+/** Every token the call was billed for: uncached input, cache reads and writes, and output. */
+export const totalTokens = (usage: TokenUsage): number =>
+  usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens + usage.outputTokens;
 
 export function costMicroUsd(model: string, usage: TokenUsage): number {
   const price = PRICES[model] ?? HIGHEST_PRICE;

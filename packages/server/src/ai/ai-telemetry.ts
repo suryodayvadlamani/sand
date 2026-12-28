@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { metrics, type Span } from '@opentelemetry/api';
+import { totalTokens } from '@sanvad/ai';
 import { schema, type Database } from '@sanvad/db';
 import type { Owner } from '../credits/credits.service.js';
 import { DATABASE } from '../platform/tokens.js';
@@ -46,6 +47,11 @@ export class AiTelemetry {
       'gen_ai.request.model': call.model,
       'gen_ai.usage.input_tokens': call.inputTokens,
       'gen_ai.usage.output_tokens': call.outputTokens,
+      'sanvad.ai.call_type': call.callType,
+      'sanvad.ai.prompt_version': call.promptVersion,
+      'sanvad.ai.cache_read_tokens': call.cacheReadTokens,
+      'sanvad.ai.cache_write_tokens': call.cacheWriteTokens,
+      'sanvad.ai.total_tokens': totalTokens(call),
       'sanvad.ai.cost_micro_usd': call.costMicroUsd,
       'sanvad.ai.status': call.status,
     });
