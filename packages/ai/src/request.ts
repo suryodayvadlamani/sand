@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { CallType } from './models.js';
+import type { CallType } from './ai-tasks.js';
 
 /** Provider-neutral description of one structured model call. */
 export type StructuredRequest<Output> = {

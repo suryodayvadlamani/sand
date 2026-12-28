@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL_SETTINGS, practiceFeedbackRequest } from '@sanvad/ai';
+import { AI_TASKS, practiceFeedbackRequest, type ModelSettings } from '@sanvad/ai';
 import { describe, expect, it } from 'vitest';
 import { AnthropicLlmClient } from './anthropic-client.js';
 
@@ -7,7 +7,7 @@ const request = practiceFeedbackRequest({
   answer: 'Because I have built payment systems for four years.',
   profile: null,
 });
-const settings = DEFAULT_MODEL_SETTINGS.practice_feedback;
+const settings: ModelSettings = AI_TASKS.practice_feedback.model;
 
 type Json = Record<string, unknown>;
 

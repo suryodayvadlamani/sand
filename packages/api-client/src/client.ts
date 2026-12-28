@@ -1,6 +1,8 @@
 import {
   acceptedSchema,
   aiUsageSchema,
+  aiUserUsageSchema,
+  myUsageSchema,
   attemptPageSchema,
   attemptSchema,
   consentSchema,
@@ -10,6 +12,8 @@ import {
   meSchema,
   profileSchema,
   questionSchema,
+  type AiUserUsageQuery,
+  type MyUsageQuery,
   type Competency,
   type DeleteAccount,
   type PracticeStreamEvent,
@@ -97,5 +101,12 @@ export function createApiClient(options: ApiClientOptions) {
     deleteAccount: (input: DeleteAccount) =>
       call(acceptedSchema, 'DELETE', '/v1/privacy/account', input),
     aiUsage: (days: number) => call(aiUsageSchema, 'GET', `/v1/admin/ai-usage?days=${days}`),
+    myUsage: ({ period, periods }: MyUsageQuery) =>
+      call(myUsageSchema, 'GET', `/v1/usage?period=${period}&periods=${periods}`),
+    aiUserUsage: ({ period, periods, userId }: AiUserUsageQuery) => {
+      const query = new URLSearchParams({ period, periods: String(periods) });
+      if (userId) query.set('userId', userId);
+      return call(aiUserUsageSchema, 'GET', `/v1/admin/ai-usage/by-user?${query.toString()}`);
+    },
   };
 }

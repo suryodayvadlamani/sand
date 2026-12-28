@@ -4,7 +4,6 @@
  */
 /* eslint-disable no-console -- command-line tool */
 import {
-  DEFAULT_MODEL_SETTINGS,
   evaluationSetSchema,
   MODEL_IDS,
   practiceFeedbackRequest,
@@ -24,7 +23,12 @@ const DEFAULT_SET = new URL(
   '../../../../packages/ai/evals/practice.placeholder.json',
   import.meta.url,
 );
-const settingsFor = (model: ModelId) => ({ ...DEFAULT_MODEL_SETTINGS.practice_feedback, model });
+const config = loadBaseConfig(process.env);
+/**
+ * The task's settings from packages/ai/src/ai-tasks.ts, with any AI_PRACTICE_FEEDBACK_*
+ * override applied, so each model is compared at the effort and cap that run in production.
+ */
+const settingsFor = (model: ModelId) => ({ ...config.ai.models.practice_feedback, model });
 const toRequest = ({ question, answer, profile }: EvaluationCase) =>
   practiceFeedbackRequest({ question, answer, profile });
 const print = (line: string) => process.stdout.write(`${line}\n`);
@@ -78,7 +82,6 @@ const { values } = parseArgs({
 // pnpm runs this from apps/worker; paths are given relative to where the command was typed.
 const path = values.set ? resolve(process.env.INIT_CWD ?? process.cwd(), values.set) : DEFAULT_SET;
 const { source, cases } = evaluationSetSchema.parse(JSON.parse(await readFile(path, 'utf8')));
-const config = loadBaseConfig(process.env);
 
 const ceiling = MODEL_IDS.flatMap((model) =>
   cases.map((item) => {

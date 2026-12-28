@@ -5,6 +5,8 @@ import {
   redactContactDetails,
   scoreBand,
   selectNextQuestion,
+  usagePeriodStart,
+  MAX_USAGE_PERIODS,
 } from './index.js';
 
 const uniform = (score: number) => ({
@@ -86,5 +88,34 @@ describe('question selection', () => {
     const empty: typeof bank = [];
     const next = selectNextQuestion(empty, { seenQuestionIds: [], averageByCompetency: {} });
     expect(next).toBeUndefined();
+  });
+});
+
+describe('usage periods', () => {
+  // A Wednesday, late in the UTC day.
+  const now = new Date('2026-12-23T22:30:00Z');
+  it.each([
+    ['day', 1, '2026-12-23'],
+    ['day', 7, '2026-12-17'],
+    ['week', 1, '2026-12-21'],
+    ['week', 2, '2026-12-14'],
+    ['month', 1, '2026-12-01'],
+    ['month', 12, '2026-01-01'],
+    ['month', 13, '2025-12-01'],
+  ] as const)('starts %s x%d at %s', (period, count, start) => {
+    expect(usagePeriodStart(period, count, now).toISOString()).toBe(`${start}T00:00:00.000Z`);
+  });
+  it('treats Sunday as the end of the week, not the start', () => {
+    expect(usagePeriodStart('week', 1, new Date('2026-12-27T12:00:00Z')).toISOString()).toBe(
+      '2026-12-21T00:00:00.000Z',
+    );
+  });
+  it('does not skip a month from the 31st', () => {
+    expect(usagePeriodStart('month', 2, new Date('2026-03-31T12:00:00Z')).toISOString()).toBe(
+      '2026-02-01T00:00:00.000Z',
+    );
+  });
+  it.each([0, 1.5, MAX_USAGE_PERIODS + 1])('rejects %d periods', (count) => {
+    expect(() => usagePeriodStart('day', count, now)).toThrow(RangeError);
   });
 });

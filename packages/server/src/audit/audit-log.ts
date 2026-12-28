@@ -9,7 +9,8 @@ export type AuditAction =
   | 'privacy.exported'
   | 'privacy.deletion_requested'
   | 'privacy.deleted'
-  | 'admin.ai_usage_viewed';
+  | 'admin.ai_usage_viewed'
+  | 'admin.ai_usage_by_user_viewed';
 
 export type AuditEvent = {
   action: AuditAction;

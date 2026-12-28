@@ -1,18 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AiUsage } from '@sanvad/contracts';
+import type { AiUsage, AiUserUsage, AiUserUsageQuery } from '@sanvad/contracts';
 import { schema, type Database } from '@sanvad/db';
 import { DATABASE } from '@sanvad/server';
 import { and, countDistinct, desc, eq, gte, sql } from 'drizzle-orm';
+import { allTokens, total, TokenUsage } from '../usage/token-usage.js';
 
 const { llmCalls, practiceAttempts } = schema;
-
-const total = (column: Parameters<typeof sql>[1]) =>
-  sql<number>`coalesce(sum(${column}), 0)`.mapWith(Number);
 
 /** Cost per answer and per active user, read from the call log. */
 @Injectable()
 export class AiUsageQueryService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(TokenUsage) private readonly tokenUsage: TokenUsage,
+  ) {}
 
   async summarize(days: number): Promise<AiUsage> {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1_000);
@@ -28,6 +29,7 @@ export class AiUsageQueryService {
           inputTokens: total(sql`${llmCalls.inputTokens} + ${llmCalls.cacheWriteTokens}`),
           cachedInputTokens: total(llmCalls.cacheReadTokens),
           outputTokens: total(llmCalls.outputTokens),
+          totalTokens: total(allTokens),
           costMicroUsd: total(llmCalls.costMicroUsd),
           averageLatencyMs: sql<number>`avg(${llmCalls.latencyMs})::int`,
         })
@@ -51,5 +53,11 @@ export class AiUsageQueryService {
       activeUsers: people?.active ?? 0,
       totalCostMicroUsd: rows.reduce((sum, row) => sum + row.costMicroUsd, 0),
     };
+  }
+
+  /** Every person's tokens and cost per UTC day, week (from Monday) or month. */
+  async byUser(query: AiUserUsageQuery, now = new Date()): Promise<AiUserUsage> {
+    const { period, periods } = query;
+    return { period, periods, ...(await this.tokenUsage.byPeriod(query, now)) };
   }
 }
