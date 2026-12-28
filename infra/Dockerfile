@@ -21,6 +21,12 @@ RUN pnpm turbo run build --filter=@sanvad/web
 
 FROM node:24.24.0-trixie-slim AS runtime
 ENV NODE_ENV=production
+# The services only need `node` at runtime. The base image also ships npm,
+# corepack and yarn, and npm's bundled `tar` carries high-severity CVEs that
+# fail the image scan. Removing the package managers keeps them out of every
+# production image and shrinks it.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+ && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 USER node
 
