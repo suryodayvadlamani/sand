@@ -1,12 +1,20 @@
 'use client';
 
-import { errorMessage, useAddResume, useDeleteResume, useResumes } from '@sanvad/api-client';
+import {
+  errorMessage,
+  useAddResume,
+  useDeleteResume,
+  useResumes,
+  useTailoredResumes,
+} from '@sanvad/api-client';
 import type { Resume } from '@sanvad/contracts';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ResumeUpload, type ResumeText } from '@/components/resume-upload';
+import { TailoredResumeVersion } from '@/components/tailored-resume';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
 
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 
@@ -43,7 +51,36 @@ export function ResumeLibrary() {
       {resumes.data?.map((resume) => (
         <ResumeCard key={resume.id} resume={resume} />
       ))}
+      <TailoredResumes />
     </div>
+  );
+}
+
+function TailoredResumes() {
+  const { data, error } = useTailoredResumes();
+  if (error) return <Alert tone="error">{errorMessage(error)}</Alert>;
+  if (!data?.length) return null;
+  const roles = new Map(data.map(({ role }) => [role.id, role]));
+  return (
+    <section aria-labelledby="tailored" className="space-y-4">
+      <h2 id="tailored" className="text-xl font-bold">
+        Tailored to a role
+      </h2>
+      {[...roles.values()].map(({ id, title }) => (
+        <Card key={id} className="space-y-4">
+          <CardTitle>
+            <Link href={`/roles/${id}`} className="hover:underline">
+              {title}
+            </Link>
+          </CardTitle>
+          {data
+            .filter(({ role }) => role.id === id)
+            .map((version) => (
+              <TailoredResumeVersion key={version.id} version={version} />
+            ))}
+        </Card>
+      ))}
+    </section>
   );
 }
 

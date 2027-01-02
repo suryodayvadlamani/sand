@@ -8,6 +8,7 @@ export const PREPARATION_LIMITS = {
   maxRoles: 10,
   maxPlanWeeks: 8,
   maxTasksPerWeek: 5,
+  maxTailoredPerRole: 5,
 } as const;
 
 const DEFAULT_PLAN_WEEKS = 4;

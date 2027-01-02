@@ -1,12 +1,15 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import {
   createResumeSchema,
+  createTailoredResumeSchema,
   createTargetRoleSchema,
   updatePlanTaskSchema,
   type CreateResume,
+  type CreateTailoredResume,
   type CreateTargetRole,
   type ProfileDraft,
   type Resume,
+  type TailoredResume,
   type TargetRole,
   type UpdatePlanTask,
 } from '@sanvad/contracts';
@@ -58,6 +61,33 @@ export class PreparationController {
     @Param('id', idPipe) id: string,
   ): Promise<ProfileDraft> {
     return this.service.draftProfile(principal, id);
+  }
+
+  @Get('tailored-resumes')
+  async tailoredResumes(
+    @CurrentPrincipal() { userId }: Principal,
+  ): Promise<{ items: TailoredResume[] }> {
+    return { items: await this.repository.tailoredResumes(userId) };
+  }
+
+  @Post('roles/:id/tailored-resumes')
+  @HttpCode(200)
+  tailorResume(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', idPipe) roleId: string,
+    @Body(new ZodPipe(createTailoredResumeSchema)) { resumeId }: CreateTailoredResume,
+  ): Promise<TailoredResume> {
+    return this.service.tailorResume(principal, roleId, resumeId);
+  }
+
+  @Delete('tailored-resumes/:id')
+  @HttpCode(204)
+  async deleteTailoredResume(
+    @CurrentPrincipal() { userId }: Principal,
+    @Param('id', idPipe) id: string,
+  ): Promise<void> {
+    if (!(await this.repository.deleteTailored(userId, id)))
+      throw new AppError('NOT_FOUND', 'That resume was not found.');
   }
 
   @Get('roles')

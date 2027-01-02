@@ -1,11 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CreateResume, Resume, TargetRole } from '@sanvad/contracts';
+import type {
+  CreateResume,
+  Resume,
+  TailoredResume,
+  TailoredResumeContent,
+  TargetRole,
+} from '@sanvad/contracts';
 import { schema, type Database, type DatabaseExecutor } from '@sanvad/db';
 import { skillMatchPercent } from '@sanvad/domain';
 import { DATABASE, type Owner } from '@sanvad/server';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
-const { planTasks, resumes, targetRoles } = schema;
+const { planTasks, resumes, tailoredResumes, targetRoles } = schema;
 
 type RoleRow = typeof targetRoles.$inferSelect;
 type TaskRow = typeof planTasks.$inferSelect;
@@ -44,6 +50,22 @@ const toRole = (role: RoleRow, tasks: readonly TaskRow[]): TargetRole => ({
   })),
   simulated: role.simulated,
   createdAt: role.createdAt.toISOString(),
+});
+
+const toTailored = (
+  row: typeof tailoredResumes.$inferSelect,
+  role: TailoredResume['role'],
+): TailoredResume => ({
+  id: row.id,
+  role: { id: role.id, title: role.title },
+  basedOn: row.basedOn,
+  text: row.text,
+  summary: row.summary,
+  changes: row.changes,
+  gaps: row.gaps,
+  checks: row.checks,
+  simulated: row.simulated,
+  createdAt: row.createdAt.toISOString(),
 });
 
 /** Resumes, roles and plan tasks. Every query filters by the person's user id. */
@@ -86,6 +108,48 @@ export class PreparationRepository {
       .delete(resumes)
       .where(and(eq(resumes.userId, userId), eq(resumes.id, id)))
       .returning({ id: resumes.id });
+    return rows.length > 0;
+  }
+
+  async tailoredResumes(userId: string): Promise<TailoredResume[]> {
+    const rows = await this.db
+      .select({ tailored: tailoredResumes, role: targetRoles })
+      .from(tailoredResumes)
+      .innerJoin(targetRoles, eq(targetRoles.id, tailoredResumes.roleId))
+      .where(eq(tailoredResumes.userId, userId))
+      .orderBy(desc(tailoredResumes.createdAt));
+    return rows.map(({ tailored, role }) => toTailored(tailored, role));
+  }
+
+  countTailored(userId: string, roleId: string): Promise<number> {
+    return this.db.$count(
+      tailoredResumes,
+      and(eq(tailoredResumes.userId, userId), eq(tailoredResumes.roleId, roleId)),
+    );
+  }
+
+  /** Returns undefined when the role was deleted while the resume was being written. */
+  async addTailored(
+    { userId, orgId }: Owner,
+    role: TailoredResume['role'],
+    content: TailoredResumeContent & { basedOn: string; simulated: boolean },
+  ): Promise<TailoredResume | undefined> {
+    return this.db.transaction(async (tx) => {
+      if (!(await this.lockRole(tx, userId, role.id))) return undefined;
+      const [row] = await tx
+        .insert(tailoredResumes)
+        .values({ userId, orgId, roleId: role.id, ...content })
+        .returning();
+      if (!row) throw new Error('Tailored resume insert returned no row');
+      return toTailored(row, role);
+    });
+  }
+
+  async deleteTailored(userId: string, id: string): Promise<boolean> {
+    const rows = await this.db
+      .delete(tailoredResumes)
+      .where(and(eq(tailoredResumes.userId, userId), eq(tailoredResumes.id, id)))
+      .returning({ id: tailoredResumes.id });
     return rows.length > 0;
   }
 

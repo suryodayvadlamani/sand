@@ -8,4 +8,5 @@ export * from './models.js';
 export * from './practice/feedback-prompt.js';
 export * from './preparation/resume-prompt.js';
 export * from './preparation/role-prompt.js';
+export * from './preparation/tailoring.js';
 export * from './request.js';

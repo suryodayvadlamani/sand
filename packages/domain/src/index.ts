@@ -8,4 +8,5 @@ export * from './usage-periods.js';
 export * from './prep-plan.js';
 export * from './study-topics.js';
 export * from './interview.js';
+export * from './tailored-resume.js';
 export * from './progress.js';

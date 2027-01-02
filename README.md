@@ -1,6 +1,6 @@
 # Sanvad
 
-Interview practice with AI feedback. Fill your profile from a resume and turn a job description into a weekly prep plan. Answer a question, get scored on five things, then try again. Or take a mock interview written for the job, with follow-up questions and a full report. The dashboard shows your next step, and your scores are followed over time.
+Interview practice with AI feedback. Fill your profile from a resume and turn a job description into a weekly prep plan and a resume tailored to the job. Answer a question, get scored on five things, then try again. Or take a mock interview written for the job, with follow-up questions and a full report. The dashboard shows your next step, and your scores are followed over time.
 
 ## Run it
 

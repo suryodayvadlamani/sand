@@ -37,6 +37,7 @@ describe('access control', () => {
     ['DELETE', '/v1/privacy/account'],
     ['GET', '/v1/resumes'],
     ['POST', '/v1/resumes'],
+    ['GET', '/v1/tailored-resumes'],
     ['GET', '/v1/roles'],
     ['POST', '/v1/roles'],
     ['GET', '/v1/interviews'],

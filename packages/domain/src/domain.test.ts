@@ -13,13 +13,16 @@ import {
   ledgerAmount,
   overallScore,
   planWeeks,
+  hideContactDetails,
   redactContactDetails,
+  restoreContactDetails,
   scoreBand,
   selectNextQuestion,
   skillMatchPercent,
   STUDY_RESOURCES,
   usagePeriodStart,
   MAX_USAGE_PERIODS,
+  unsupportedTerms,
 } from './index.js';
 
 const uniform = (score: number) => ({
@@ -89,6 +92,35 @@ describe('contact redaction', () => {
     const text =
       'Cut costs by 32% (₹12,50,000) from 2019-2023 for 1200000 users; p95 fell 900ms to 210ms';
     expect(redactContactDetails(text)).toBe(text);
+  });
+});
+
+describe('tailoring a resume', () => {
+  const resume =
+    'Asha\nasha@example.com, +91 98765 43210\nSee https://asha.dev/work\nWrite to asha@example.com';
+  it('hides contact details behind markers and puts them back', () => {
+    const { text, contacts } = hideContactDetails(resume);
+    expect(text).not.toMatch(/asha@|98765|asha\.dev/);
+    expect(contacts).toHaveLength(3);
+    expect(restoreContactDetails(text, contacts)).toEqual({ text: resume, missing: [] });
+  });
+  it('keeps a link and an email that touch each other whole', () => {
+    const header = 'github.com/asha|asha@example.com|+919876543210 Pune';
+    const { text, contacts } = hideContactDetails(header);
+    expect(text).not.toMatch(/asha|98765/);
+    expect(restoreContactDetails(text, contacts)).toEqual({ text: header, missing: [] });
+  });
+  it('says which details were left out, and drops markers it never made', () => {
+    expect(restoreContactDetails('[contact-2] [contact-9]', ['a@b.co', '$& 1'])).toEqual({
+      text: '$& 1 ',
+      missing: ['a@b.co'],
+    });
+  });
+  it('finds words taken from the job that the resume never used', () => {
+    const terms = ['SQL', 'Node.js', 'Go', 'User research', 'Roadmapping'];
+    const original = 'Built node js services at Google. SQL.';
+    const tailored = 'Node.js services at Google, with SQL and user-research.';
+    expect(unsupportedTerms(terms, tailored, original)).toEqual(['User research']);
   });
 });
 

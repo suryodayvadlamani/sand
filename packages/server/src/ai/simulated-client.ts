@@ -5,6 +5,7 @@ import type {
   InterviewScoring,
   PracticeFeedback,
   ResumeProfile,
+  ResumeTailoring,
   RolePlan,
   StructuredRequest,
   TaskOutput,
@@ -48,6 +49,7 @@ export class SimulatedLlmClient implements LlmClient {
 const SIMULATIONS: { [C in CallType]: (input: string) => TaskOutput<C> } = {
   practice_feedback: simulateFeedback,
   resume_profile: simulateResumeProfile,
+  resume_tailoring: simulateResumeTailoring,
   role_plan: simulateRolePlan,
   interview_plan: simulateInterviewPlan,
   interview_move: simulateInterviewMove,
@@ -72,6 +74,18 @@ function simulateResumeProfile(input: string): ResumeProfile {
     experienceSummary: 'Simulated summary: no AI model read this resume.',
     projects: '',
     education: '',
+  };
+}
+
+/** Returns the resume as it was, with a note that nothing was tailored. */
+function simulateResumeTailoring(input: string): ResumeTailoring {
+  const block = /<resume>\n([^<]*)\n<\/resume>/.exec(input)?.[1] ?? '{"text":""}';
+  const { text } = JSON.parse(block) as { text: string };
+  return {
+    summary: 'Simulated version: no AI model read your resume or this job.',
+    text: `${text}\n\nSIMULATED\n- This line stands in for the changes an AI model would make.`,
+    changes: ['Added a simulated section at the end.'],
+    gaps: ['Measuring results'],
   };
 }
 

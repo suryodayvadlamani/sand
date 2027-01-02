@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { MatchBar } from './match-bar';
+import { RoleResume } from './role-resume';
 
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' });
 
@@ -71,7 +72,10 @@ function Role({ role }: { role: TargetRole }) {
       )}
       {role.summary && <p className="max-w-prose">{role.summary}</p>}
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Plan role={role} />
+        <div className="min-w-0 space-y-6">
+          <Plan role={role} />
+          <RoleResume role={role} />
+        </div>
         <div className="space-y-6">
           <SkillsCheck role={role} />
           <Rounds role={role} />
@@ -201,7 +205,9 @@ function DeleteRole({ id }: { id: string }) {
   }
   return (
     <Card className="space-y-4">
-      <p className="text-sm">Delete this role with its plan and interviews? It cannot be undone.</p>
+      <p className="text-sm">
+        Delete this role with its plan, tailored resumes and interviews? It cannot be undone.
+      </p>
       {remove.error && <Alert tone="error">{errorMessage(remove.error)}</Alert>}
       <div className="flex flex-wrap gap-2">
         <Button
