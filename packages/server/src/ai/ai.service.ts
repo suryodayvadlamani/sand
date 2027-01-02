@@ -42,8 +42,7 @@ const NO_USAGE: TokenUsage = {
   cacheWriteTokens: 0,
   outputTokens: 0,
 };
-const UNAVAILABLE =
-  'We could not finish the feedback. You have not been charged; please try again.';
+const UNAVAILABLE = 'We could not finish this. You have not been charged; please try again.';
 
 /**
  * The one way to reach a model. Rate limits, spend ceilings and the call log are
@@ -100,7 +99,7 @@ export class AiService {
       if (output.status === 'refused') {
         throw new AppError(
           'AI_DECLINED',
-          'We could not give feedback on this answer. You have not been charged.',
+          'We could not process this text. You have not been charged.',
         );
       }
       throw new AppError('AI_UNAVAILABLE', UNAVAILABLE);

@@ -24,6 +24,16 @@ import {
   submitAnswerSchema,
 } from './practice.js';
 import {
+  createResumeSchema,
+  createTargetRoleSchema,
+  profileDraftSchema,
+  resumeListSchema,
+  resumeSchema,
+  targetRoleListSchema,
+  targetRoleSchema,
+  updatePlanTaskSchema,
+} from './preparation.js';
+import {
   consentSchema,
   meSchema,
   profileSchema,
@@ -106,6 +116,48 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
       },
       '/v1/practice/attempts/{id}': {
         get: { summary: 'One attempt', requestParams: idPath, responses: ok(attemptSchema) },
+      },
+      '/v1/resumes': {
+        get: { summary: 'Resume library, newest first', responses: ok(resumeListSchema) },
+        post: {
+          summary: 'Add the text of a resume',
+          requestBody: body(createResumeSchema),
+          responses: ok(resumeSchema),
+        },
+      },
+      '/v1/resumes/{id}': {
+        delete: { summary: 'Delete a resume', requestParams: idPath, responses: noContent },
+      },
+      '/v1/resumes/{id}/profile-draft': {
+        post: {
+          summary: 'Read profile details from a resume. Nothing is saved',
+          requestParams: idPath,
+          responses: ok(profileDraftSchema),
+        },
+      },
+      '/v1/roles': {
+        get: { summary: 'Roles being prepared for', responses: ok(targetRoleListSchema) },
+        post: {
+          summary: 'Analyse a role and create its prep plan',
+          requestBody: body(createTargetRoleSchema),
+          responses: ok(targetRoleSchema),
+        },
+      },
+      '/v1/roles/{id}': {
+        get: {
+          summary: 'One role with its plan',
+          requestParams: idPath,
+          responses: ok(targetRoleSchema),
+        },
+        delete: { summary: 'Delete a role', requestParams: idPath, responses: noContent },
+      },
+      '/v1/roles/{id}/tasks/{taskId}': {
+        put: {
+          summary: 'Mark a plan task done or not done',
+          requestParams: { path: z.object({ id: z.uuid(), taskId: z.uuid() }) },
+          requestBody: body(updatePlanTaskSchema),
+          responses: noContent,
+        },
       },
       '/v1/credits': {
         get: { summary: 'Credit balance and recent entries', responses: ok(creditsSchema) },

@@ -1,6 +1,6 @@
 # Sanvad
 
-Interview practice with AI feedback. Answer a question, get scored on five things, then try again.
+Interview practice with AI feedback. Fill your profile from a resume and turn a job description into a weekly prep plan. Answer a question, get scored on five things, then try again.
 
 ## Run it
 

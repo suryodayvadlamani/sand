@@ -39,8 +39,8 @@ function Onboarding() {
             onValueChange={setAgreed}
           />
           <Body className="flex-1 text-sm">
-            I agree to Sanvad sending my answers and profile to Anthropic to write feedback. I can
-            withdraw this in settings.
+            I agree to Sanvad sending my answers, profile, resumes and job descriptions to Anthropic
+            to write feedback and prep plans. I can withdraw this in settings.
           </Body>
         </View>
         {consent.error && <Notice tone="error">{errorMessage(consent.error)}</Notice>}

@@ -11,7 +11,7 @@ import {
 import type { LedgerEntry } from '@sanvad/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ProfileForm } from '@/components/profile-form';
+import { ProfileEditor } from '@/components/profile-editor';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -28,7 +28,7 @@ export function Settings() {
       <h1 className="text-2xl font-bold">Settings</h1>
       <Card>
         <CardTitle className="mb-5">Profile</CardTitle>
-        <ProfileForm profile={me.profile} submitLabel="Save profile" />
+        <ProfileEditor profile={me.profile} submitLabel="Save profile" canRead={hasAiConsent(me)} />
       </Card>
       <CreditsCard />
       <SecurityCard email={me.email} />
@@ -158,8 +158,8 @@ function PrivacyCard({ email, consented }: { email: string; consented: boolean }
         <CardTitle>Your data</CardTitle>
         <CardDescription>
           {consented
-            ? 'You allow AI feedback on your answers. Withdrawing stops new feedback and keeps your history.'
-            : 'AI feedback is off, so new answers cannot be evaluated.'}
+            ? 'You allow AI feedback and prep plans. Withdrawing stops new ones and keeps your history.'
+            : 'AI is off, so new answers, resumes and roles cannot be read.'}
         </CardDescription>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
@@ -184,7 +184,8 @@ function PrivacyCard({ email, consented }: { email: string; consented: boolean }
       >
         <h3 className="font-semibold">Delete account</h3>
         <p className="mt-1 mb-4 text-sm text-muted-foreground">
-          This permanently removes your profile, answers, feedback and credits. It cannot be undone.
+          This permanently removes your profile, resumes, prep plans, answers, feedback and credits.
+          It cannot be undone.
         </p>
         <Label htmlFor="confirmEmail">Type {email} to confirm</Label>
         <div className="flex flex-wrap gap-2">

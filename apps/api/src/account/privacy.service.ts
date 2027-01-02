@@ -5,6 +5,7 @@ import { AuditLog, CreditsService, DATABASE, JobQueue } from '@sanvad/server';
 import { eq } from 'drizzle-orm';
 import type { Principal } from '../http/principal.js';
 import { PracticeRepository } from '../practice/practice.repository.js';
+import { PreparationRepository } from '../preparation/preparation.repository.js';
 import { ProfileRepository } from '../profile/profile.repository.js';
 import { toLedgerEntry } from './ledger-entry.js';
 
@@ -17,16 +18,19 @@ export class PrivacyService {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(ProfileRepository) private readonly profiles: ProfileRepository,
     @Inject(PracticeRepository) private readonly practice: PracticeRepository,
+    @Inject(PreparationRepository) private readonly preparation: PreparationRepository,
     @Inject(CreditsService) private readonly credits: CreditsService,
     @Inject(AuditLog) private readonly audit: AuditLog,
     @Inject(JobQueue) private readonly jobs: JobQueue,
   ) {}
 
   async export({ userId, name, email, createdAt }: Principal): Promise<DataExport> {
-    const [profile, consents, attempts, ledger] = await Promise.all([
+    const [profile, consents, attempts, resumes, targetRoles, ledger] = await Promise.all([
       this.profiles.find(userId),
       this.profiles.consentHistory(userId),
       this.practice.allAttempts(userId),
+      this.preparation.resumes(userId),
+      this.preparation.roles(userId),
       this.credits.recentEntries(userId, ALL_ENTRIES),
     ]);
     await this.audit.record({ action: 'privacy.exported', actorId: userId });
@@ -36,6 +40,8 @@ export class PrivacyService {
       profile,
       consents,
       attempts,
+      resumes,
+      targetRoles,
       creditLedger: ledger.map(toLedgerEntry),
     };
   }

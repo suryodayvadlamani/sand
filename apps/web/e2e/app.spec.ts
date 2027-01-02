@@ -130,3 +130,51 @@ test('an answer written offline is sent when the connection returns', async ({ p
   await expect(page.getByRole('meter')).toHaveCount(5);
   await expect(page.getByText('9 credits')).toBeVisible();
 });
+
+test('a resume fills the profile, and a job description becomes a prep plan', async ({ page }) => {
+  test.slow();
+  const errors = watchForErrors(page);
+  await signUp(page);
+  // A real PDF, so the reader and its worker run under the security policy.
+  const printer = await page.context().newPage();
+  await printer.setContent(
+    '<h1>Asha Verma</h1><p>Product manager with 8 years of experience in payments.</p><p>Skills: Roadmapping, user research and SQL.</p>',
+  );
+  const pdf = await printer.pdf();
+  await printer.close();
+
+  const upload = page.getByRole('button', { name: 'Upload resume' });
+  await expect(upload).toBeDisabled();
+  await page.getByRole('checkbox').check();
+  await page
+    .getByLabel('Resume file')
+    .setInputFiles({ name: 'Asha resume.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await expect(page.getByText('This is a simulated reading')).toBeVisible();
+  await expect(page.getByLabel('Years of experience')).toHaveValue('8');
+  await expect(page.getByLabel(/^Skills/)).toHaveValue('SQL, Roadmapping, User research');
+  await expectAccessible(page);
+  await page.getByLabel('Role you are preparing for').fill('Senior product manager');
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+
+  await expect(page).toHaveURL(/roles\/new/);
+  await expectAccessible(page);
+  await page.getByLabel('Role title').fill('Senior product manager');
+  await page.getByLabel('Job description').fill('Own the roadmap for our payments product.');
+  await page.getByRole('button', { name: 'Create my plan' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Senior product manager');
+  await expect(page.getByText('0 of 12 done')).toBeVisible();
+  await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '50');
+  await page.getByRole('checkbox').first().click();
+  await expect(page.getByRole('checkbox').first()).toBeChecked();
+  await expect(page.getByText('1 of 12 done')).toBeVisible();
+  await expectAccessible(page);
+  await page.reload();
+  await expect(page.getByText('1 of 12 done')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Resumes' }).click();
+  await expect(page.getByRole('heading', { name: 'Asha resume' })).toBeVisible();
+  await page.getByRole('button', { name: 'View text' }).click();
+  await expect(page.getByText('Product manager with 8 years')).toBeVisible();
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});

@@ -36,6 +36,13 @@ describe('profile', () => {
     expect(response.statusCode).toBe(400);
     expect(response.body).toContain('yearsOfExperience');
   });
+
+  it('keeps newer fields when an older app saves without them', async () => {
+    const person = await new Person(api).signIn();
+    await person.request('PUT', '/v1/profile', { ...profile, projects: 'A chatbot' });
+    await person.request('PUT', '/v1/profile', profile);
+    expect((await person.request('GET', '/v1/me')).json<Me>().profile?.projects).toBe('A chatbot');
+  });
 });
 
 describe('privacy', () => {

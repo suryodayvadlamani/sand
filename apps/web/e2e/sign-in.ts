@@ -27,6 +27,8 @@ export async function onboard(page: Page): Promise<void> {
   await page.getByLabel('Role you are preparing for').fill('Backend engineer');
   await page.getByLabel('Years of experience').fill('4');
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Start practising' }).click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page).toHaveURL(/roles\/new/);
+  await page.getByRole('link', { name: 'Skip for now' }).click();
   await expect(page).toHaveURL(/practice/);
 }

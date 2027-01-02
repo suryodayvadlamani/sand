@@ -19,6 +19,9 @@ const toProfile = (row: typeof profiles.$inferSelect): Profile => ({
   yearsOfExperience: row.yearsOfExperience,
   skills: row.skills,
   experienceSummary: row.experienceSummary,
+  currentRole: row.currentRole,
+  projects: row.projects,
+  education: row.education,
   updatedAt: row.updatedAt.toISOString(),
 });
 

@@ -33,6 +33,9 @@ export const INPUT_LIMITS = {
   answerMaxChars: 5_000,
   targetRoleMaxChars: 120,
   experienceMaxChars: 2_000,
+  currentRoleMaxChars: 120,
+  projectsMaxChars: 2_000,
+  educationMaxChars: 500,
   maxSkills: 30,
   skillMaxChars: 40,
 } as const;

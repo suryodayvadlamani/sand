@@ -1,4 +1,4 @@
-import type { Attempt, PracticeStreamEvent } from '@sanvad/contracts';
+import type { Attempt, PracticeStreamEvent, Profile, ProfileDraft } from '@sanvad/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
@@ -6,6 +6,7 @@ import {
   createDraftStore,
   NetworkError,
   parseProfileForm,
+  toProfileFormValues,
 } from './index.js';
 import { followSubmission, type SubmissionUpdate } from './submission.js';
 
@@ -143,6 +144,9 @@ describe('profile form', () => {
     yearsOfExperience: '4',
     skills: 'SQL, , Go ',
     experienceSummary: '',
+    currentRole: '',
+    projects: '',
+    education: '',
   };
   it('turns typed text into a profile', () => {
     expect(parseProfileForm(values)).toMatchObject({
@@ -153,6 +157,34 @@ describe('profile form', () => {
   it.each(['', '4.5', 'four', '-1'])('names the years field for "%s"', (yearsOfExperience) => {
     const result = parseProfileForm({ ...values, yearsOfExperience });
     expect(result.ok ? [] : Object.keys(result.errors)).toEqual(['yearsOfExperience']);
+  });
+  it('fills from a resume but keeps what the resume does not say', () => {
+    const profile: Profile = {
+      targetRole: 'Product manager',
+      experienceLevel: 'mid',
+      yearsOfExperience: 4,
+      skills: ['SQL'],
+      experienceSummary: 'Mine',
+      updatedAt: attempt.createdAt,
+    };
+    const draft: ProfileDraft = {
+      currentRole: 'Analyst',
+      experienceLevel: 'senior',
+      yearsOfExperience: null,
+      skills: [],
+      experienceSummary: 'From the resume',
+      projects: '',
+      education: '',
+      simulated: false,
+    };
+    expect(toProfileFormValues(profile, draft)).toMatchObject({
+      targetRole: 'Product manager',
+      currentRole: 'Analyst',
+      experienceLevel: 'senior',
+      yearsOfExperience: '4',
+      skills: 'SQL',
+      experienceSummary: 'From the resume',
+    });
   });
 });
 

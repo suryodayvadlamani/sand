@@ -6,7 +6,15 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/practice', '/history', '/settings', '/onboarding', '/admin'],
+      disallow: [
+        '/practice',
+        '/roles',
+        '/resumes',
+        '/history',
+        '/settings',
+        '/onboarding',
+        '/admin',
+      ],
     },
     sitemap: `${env.siteUrl}/sitemap.xml`,
   };

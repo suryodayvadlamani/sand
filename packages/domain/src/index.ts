@@ -5,3 +5,5 @@ export * from './redaction.js';
 export * from './scoring.js';
 export * from './error-reports.js';
 export * from './usage-periods.js';
+export * from './prep-plan.js';
+export * from './study-topics.js';

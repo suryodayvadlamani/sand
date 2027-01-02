@@ -10,11 +10,18 @@ import {
   dataExportSchema,
   hintSchema,
   meSchema,
+  profileDraftSchema,
   profileSchema,
   questionSchema,
+  resumeListSchema,
+  resumeSchema,
+  targetRoleListSchema,
+  targetRoleSchema,
   type AiUserUsageQuery,
   type MyUsageQuery,
   type Competency,
+  type CreateResume,
+  type CreateTargetRole,
   type DeleteAccount,
   type PracticeStreamEvent,
   type RecordConsent,
@@ -96,6 +103,22 @@ export function createApiClient(options: ApiClientOptions) {
     attempt: (id: string) => call(attemptSchema, 'GET', `/v1/practice/attempts/${id}`),
     async *submitAnswer(input: SubmitAnswer): AsyncGenerator<PracticeStreamEvent> {
       yield* readPracticeEvents(await send('POST', '/v1/practice/attempts', input));
+    },
+    resumes: async () => (await call(resumeListSchema, 'GET', '/v1/resumes')).items,
+    addResume: (input: CreateResume) => call(resumeSchema, 'POST', '/v1/resumes', input),
+    deleteResume: async (id: string): Promise<void> => {
+      await send('DELETE', `/v1/resumes/${id}`);
+    },
+    draftProfile: (resumeId: string) =>
+      call(profileDraftSchema, 'POST', `/v1/resumes/${resumeId}/profile-draft`),
+    roles: async () => (await call(targetRoleListSchema, 'GET', '/v1/roles')).items,
+    role: (id: string) => call(targetRoleSchema, 'GET', `/v1/roles/${id}`),
+    addRole: (input: CreateTargetRole) => call(targetRoleSchema, 'POST', '/v1/roles', input),
+    deleteRole: async (id: string): Promise<void> => {
+      await send('DELETE', `/v1/roles/${id}`);
+    },
+    setTaskDone: async (roleId: string, taskId: string, done: boolean): Promise<void> => {
+      await send('PUT', `/v1/roles/${roleId}/tasks/${taskId}`, { done });
     },
     exportData: () => call(dataExportSchema, 'GET', '/v1/privacy/export'),
     deleteAccount: (input: DeleteAccount) =>

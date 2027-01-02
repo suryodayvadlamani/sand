@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { practiceStreamEventSchema, submitAnswerSchema, updateProfileSchema } from './index.js';
+import {
+  createTargetRoleSchema,
+  practiceStreamEventSchema,
+  submitAnswerSchema,
+  updateProfileSchema,
+} from './index.js';
 import { buildOpenApiDocument } from './openapi.js';
 
 const submission = {
@@ -32,6 +37,11 @@ describe('contracts', () => {
     expect(updateProfileSchema.safeParse({ ...profile, userId: 'someone-else' }).success).toBe(
       false,
     );
+  });
+  it('needs a title or a job description for a role', () => {
+    const role = { title: '', jobDescription: '', interviewDate: null };
+    expect(createTargetRoleSchema.safeParse(role).success).toBe(false);
+    expect(createTargetRoleSchema.safeParse({ ...role, title: 'PM' }).success).toBe(true);
   });
   it('accepts partial feedback while streaming', () => {
     const event = { type: 'partial', feedback: { summary: 'Good st' } };
