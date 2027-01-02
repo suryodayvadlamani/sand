@@ -10,8 +10,12 @@ ARG SANVAD_SERVICE=web
 
 FROM node:26.15.1-trixie-slim AS base
 WORKDIR /repo
-ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1
+# Node 25 and later ship without corepack, so install the pnpm version that
+# package.json's packageManager names. This stage never reaches a runtime image.
+COPY package.json ./
+RUN npm install --global --no-fund --no-audit \
+    "$(node -p "require('./package.json').packageManager.split('+')[0]")"
 COPY . .
 RUN pnpm install --frozen-lockfile
 
