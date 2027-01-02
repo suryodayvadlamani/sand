@@ -22,6 +22,8 @@ allowBuilds:
 # Keeps Metro on the version that matches React Native.
 overrides:
   '@react-native/metro-config': 0.88.2
+  # Expo's command line tool pulls in 1.4.5, which has high-severity advisories.
+  node-forge: ^1.5.0
 
 catalog:
   '@opentelemetry/api': ^1.10.0
