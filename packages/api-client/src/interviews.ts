@@ -1,4 +1,4 @@
-import type { Interview, StartInterview } from '@sanvad/contracts';
+import type { Interview, InterviewSummary, StartInterview } from '@sanvad/contracts';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useApi } from './provider.js';
@@ -14,9 +14,26 @@ function refreshAround(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: queryKeys.interviews, exact: true });
 }
 
+const isScoring = ({ status }: Pick<Interview, 'status'>): boolean => status === 'scoring';
+
+/** All interviews. While one is being scored this keeps asking until its result is in. */
 export function useInterviews() {
   const { client } = useApi();
-  return useQuery({ queryKey: queryKeys.interviews, queryFn: client.interviews });
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: queryKeys.interviews,
+    queryFn: async () => {
+      const before = queryClient.getQueryData<InterviewSummary[]>(queryKeys.interviews);
+      const interviews = await client.interviews();
+      if (before?.some(isScoring) && !interviews.some(isScoring)) {
+        for (const queryKey of [queryKeys.progress, queryKeys.me, queryKeys.credits]) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      }
+      return interviews;
+    },
+    refetchInterval: ({ state }) => (state.data?.some(isScoring) ? SCORING_POLL_MS : false),
+  });
 }
 
 /** One interview. While it is being scored this keeps asking until the report is ready. */

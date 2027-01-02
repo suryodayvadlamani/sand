@@ -32,6 +32,11 @@ export function Dashboard() {
       )}
       {data && (
         <>
+          {data.simulated && (
+            <Alert>
+              These scores include simulated reports from local testing, so ignore the numbers.
+            </Alert>
+          )}
           <Next step={data.nextStep} data={data} />
           <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr]">
             <div className="min-w-0 space-y-8">
@@ -67,6 +72,13 @@ function wording(step: NextStep, { roles, interviews }: Data) {
         title: 'Your report is being written',
         detail: `${interviewRole(step.interviewId)}. This usually takes a minute or two.`,
         action: 'Open report',
+        href: `/interviews/${step.interviewId}`,
+      };
+    case 'retry_scoring':
+      return {
+        title: 'Your last interview was not scored',
+        detail: `${interviewRole(step.interviewId)}. Your answers are saved, so you can try scoring it again.`,
+        action: 'Open interview',
         href: `/interviews/${step.interviewId}`,
       };
     case 'add_role':

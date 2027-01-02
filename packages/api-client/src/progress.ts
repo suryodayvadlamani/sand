@@ -39,6 +39,7 @@ export function useDashboard() {
         readiness: byRole.find(({ roleId }) => roleId === role.id)?.readiness ?? null,
       })),
       interviews: interviews.data,
+      simulated: byRole.some((role) => role.simulated),
       nextStep: nextStep({ roles: byRole, interviews: interviews.data }),
       /** Weak topics and plan tasks are for the role added last. */
       focus: latest && {

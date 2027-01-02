@@ -225,12 +225,10 @@ test('the dashboard leads to a baseline, then shows progress and the journey', a
     await expect(page.getByRole('heading', { name: `Question ${number} of 5` })).toBeVisible();
     await page.getByRole('button', { name: 'Skip question' }).click();
   }
-  await expect(page.getByText('This is your baseline for this role')).toBeVisible({
-    timeout: 30_000,
-  });
-
+  // The score arrives while the dashboard is open, without reloading it.
   await page.getByRole('link', { name: 'Dashboard' }).click();
-  await expect(page.getByText('Readiness')).toBeVisible();
+  await expect(page.getByText('Readiness')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('These scores include simulated reports')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recent interviews' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Progress', exact: true }).click();
