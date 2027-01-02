@@ -11,7 +11,9 @@ import { Button } from '@/components/ui/button';
 
 const ONBOARDING = '/onboarding';
 const LINKS = [
+  { href: '/roles', label: 'Roles' },
   { href: '/practice', label: 'Practice' },
+  { href: '/resumes', label: 'Resumes' },
   { href: '/history', label: 'History' },
   { href: '/usage', label: 'Credits' },
   { href: '/settings', label: 'Settings' },
@@ -60,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo href="/practice" />
           <nav
             aria-label="Main"
-            className="order-last -mx-2 flex w-full sm:order-none sm:mx-0 sm:w-auto"
+            className="order-last -mx-2 flex w-full overflow-x-auto md:order-none md:mx-0 md:w-auto"
           >
             {links.map(({ href, label }) => {
               const current = pathname.startsWith(href);

@@ -4,4 +4,6 @@ export * from './evaluation/fixtures.js';
 export * from './evaluation/report.js';
 export * from './models.js';
 export * from './practice/feedback-prompt.js';
+export * from './preparation/resume-prompt.js';
+export * from './preparation/role-prompt.js';
 export * from './request.js';

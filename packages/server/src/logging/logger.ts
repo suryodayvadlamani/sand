@@ -15,6 +15,11 @@ const SENSITIVE = [
   'authorization',
   'apiKey',
   'experienceSummary',
+  'currentRole',
+  'projects',
+  'education',
+  'resume',
+  'jobDescription',
 ];
 
 function traceFields(): Record<string, string> {

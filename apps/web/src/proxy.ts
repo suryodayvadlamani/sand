@@ -19,6 +19,8 @@ function contentSecurityPolicy(nonce: string): string {
       "'strict-dynamic'",
       isDevelopment && "'unsafe-eval'",
     ],
+    // The PDF reader runs in a worker. 'strict-dynamic' would otherwise block our own file.
+    'worker-src': ["'self'"],
     'style-src': ["'self'", isDevelopment ? "'unsafe-inline'" : `'nonce-${nonce}'`],
     'style-src-attr': ["'unsafe-inline'"],
     'img-src': ["'self'", 'data:'],

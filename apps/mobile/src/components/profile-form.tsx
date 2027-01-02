@@ -3,6 +3,7 @@ import {
   parseProfileForm,
   type ProfileFormErrors,
   type ProfileFormValues,
+  toProfileFormValues,
   useSaveProfile,
 } from '@sanvad/api-client';
 import { EXPERIENCE_LEVEL_LABELS } from '@sanvad/api-client/labels';
@@ -11,14 +12,6 @@ import { INPUT_LIMITS } from '@sanvad/domain';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Field, Notice } from './ui';
-
-const toValues = (profile: Profile | null): ProfileFormValues => ({
-  targetRole: profile?.targetRole ?? '',
-  experienceLevel: profile?.experienceLevel ?? 'early',
-  yearsOfExperience: profile ? String(profile.yearsOfExperience) : '',
-  skills: profile?.skills.join(', ') ?? '',
-  experienceSummary: profile?.experienceSummary ?? '',
-});
 
 export function ProfileForm({
   profile,
@@ -34,7 +27,7 @@ export function ProfileForm({
   canSubmit?: boolean;
 }) {
   const save = useSaveProfile();
-  const [values, setValues] = useState(() => toValues(profile));
+  const [values, setValues] = useState(() => toProfileFormValues(profile));
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const bind = (name: keyof ProfileFormValues) => ({
     value: values[name],
@@ -60,6 +53,11 @@ export function ProfileForm({
         label="Role you are preparing for"
         placeholder="Backend engineer"
         {...bind('targetRole')}
+      />
+      <Field
+        label="Current role (optional)"
+        maxLength={INPUT_LIMITS.currentRoleMaxChars}
+        {...bind('currentRole')}
       />
       <View accessibilityRole="radiogroup" accessibilityLabel="Level" className="gap-2">
         <Text className="text-sm font-semibold text-foreground">Level</Text>
@@ -93,6 +91,19 @@ export function ProfileForm({
         textAlignVertical="top"
         maxLength={INPUT_LIMITS.experienceMaxChars}
         {...bind('experienceSummary')}
+      />
+      <Field
+        label="Projects (optional)"
+        multiline
+        className="min-h-28"
+        textAlignVertical="top"
+        maxLength={INPUT_LIMITS.projectsMaxChars}
+        {...bind('projects')}
+      />
+      <Field
+        label="Education (optional)"
+        maxLength={INPUT_LIMITS.educationMaxChars}
+        {...bind('education')}
       />
       {children}
       {save.error && <Notice tone="error">{errorMessage(save.error)}</Notice>}

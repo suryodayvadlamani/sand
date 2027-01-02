@@ -10,6 +10,9 @@ export const profiles = pgTable('profiles', {
   yearsOfExperience: integer('years_of_experience').notNull(),
   skills: jsonb('skills').$type<string[]>().notNull(),
   experienceSummary: text('experience_summary').notNull(),
+  currentRole: text('current_role').notNull().default(''),
+  projects: text('projects').notNull().default(''),
+  education: text('education').notNull().default(''),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -1,4 +1,11 @@
-import type { PracticeFeedback, StructuredRequest } from '@sanvad/ai';
+import type {
+  CallType,
+  PracticeFeedback,
+  ResumeProfile,
+  RolePlan,
+  StructuredRequest,
+  TaskOutput,
+} from '@sanvad/ai';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { CompletionOptions, LlmClient, LlmCompletion } from './llm-client.js';
 
@@ -16,7 +23,7 @@ export class SimulatedLlmClient implements LlmClient {
     request: StructuredRequest<unknown>,
     { onText }: CompletionOptions,
   ): Promise<LlmCompletion> {
-    const text = JSON.stringify(simulateFeedback(request.input));
+    const text = JSON.stringify(SIMULATIONS[request.callType](request.input));
     for (let end = CHUNK_CHARS; end < text.length; end += CHUNK_CHARS) {
       onText(text.slice(0, end));
       await delay(CHUNK_DELAY_MS);
@@ -32,6 +39,60 @@ export class SimulatedLlmClient implements LlmClient {
       simulated: true,
     };
   }
+}
+
+const SIMULATIONS: { [C in CallType]: (input: string) => TaskOutput<C> } = {
+  practice_feedback: simulateFeedback,
+  resume_profile: simulateResumeProfile,
+  role_plan: simulateRolePlan,
+};
+
+/** Copies what simple patterns can find; it does not understand the resume. */
+function simulateResumeProfile(input: string): ResumeProfile {
+  const years = /(\d{1,2})\+? years/.exec(input)?.[1];
+  const known = ['Python', 'SQL', 'AWS', 'Roadmapping', 'User research', 'Analytics'];
+  return {
+    currentRole: '',
+    experienceLevel: 'mid',
+    yearsOfExperience: years ? Number(years) : null,
+    skills: known.filter((skill) => input.toLowerCase().includes(skill.toLowerCase())),
+    experienceSummary: 'Simulated summary: no AI model read this resume.',
+    projects: '',
+    education: '',
+  };
+}
+
+function simulateRolePlan(input: string): RolePlan {
+  const title = /"jobTitle": "([^"]+)"/.exec(input)?.[1] ?? 'Target role';
+  const weeks = Number(/"weeksToPlan": (\d+)/.exec(input)?.[1] ?? 4);
+  return {
+    title,
+    company: '',
+    summary: 'Simulated analysis: no AI model read this job description.',
+    requiredSkills: [
+      { name: 'Communication', shown: true },
+      { name: 'Problem solving', shown: true },
+      { name: 'Stakeholder management', shown: false },
+      { name: 'Measuring results', shown: false },
+    ],
+    niceToHave: ['Mentoring'],
+    rounds: [
+      { name: 'Recruiter screen', tests: 'Motivation and background' },
+      { name: 'Role interview', tests: 'How you work on the problems in this job' },
+      { name: 'Behavioural', tests: 'Ownership and collaboration' },
+    ],
+    weeks: Array.from({ length: weeks }, (_, index) => ({
+      focus: index === weeks - 1 ? 'Polish' : `Gap ${index + 1}`,
+      tasks: [
+        {
+          text: `Write one story about a result you own (${index + 1})`,
+          topic: 'behavioural_stories',
+        },
+        { text: `Explain one past decision in two minutes (${index + 1})`, topic: 'communication' },
+        { text: `Answer one practice question aloud (${index + 1})`, topic: 'mock_interview' },
+      ],
+    })),
+  };
 }
 
 function simulateFeedback(input: string): PracticeFeedback {

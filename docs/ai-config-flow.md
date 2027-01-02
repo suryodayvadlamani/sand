@@ -60,6 +60,8 @@ Each module is one entry in `AI_TASKS` in `packages/ai/src/ai-tasks.ts`. `CallTy
 | Call type                    | What it does                                                 | Status    |
 | ---------------------------- | ------------------------------------------------------------ | --------- |
 | `practice_feedback`          | Scores one practice answer on five dimensions, with feedback | ✅ Exists |
+| `resume_profile`             | Reads profile details from a resume for the person to check  | ✅ Exists |
+| `role_plan`                  | Compares a profile with a job and writes a weekly prep plan  | ✅ Exists |
 | `resume_evaluation`          | Assesses a resume against the person's target role           | 🟡 Next   |
 | `resume_jd_matching`         | Compares a resume with a job description                     | 🟡 Next   |
 | `interview_evaluation`       | Assesses a whole mock interview across its answers           | 🟡 Next   |

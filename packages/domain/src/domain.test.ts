@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanDocumentText,
   creditActivity,
   ledgerAmount,
   overallScore,
+  planWeeks,
   redactContactDetails,
   scoreBand,
   selectNextQuestion,
+  skillMatchPercent,
+  STUDY_RESOURCES,
   usagePeriodStart,
   MAX_USAGE_PERIODS,
 } from './index.js';
@@ -133,5 +137,28 @@ describe('usage periods', () => {
   });
   it.each([0, 1.5, MAX_USAGE_PERIODS + 1])('rejects %d periods', (count) => {
     expect(() => usagePeriodStart('day', count, now)).toThrow(RangeError);
+  });
+});
+
+describe('prep plan', () => {
+  const now = new Date('2027-01-02T10:00:00Z');
+  it.each([
+    [null, 4],
+    ['2026-12-01', 4],
+    ['2027-01-05', 1],
+    ['2027-01-20', 3],
+    ['2027-12-01', 8],
+  ])('plans for an interview on %s over %i weeks', (date, weeks) => {
+    expect(planWeeks(date, now)).toBe(weeks);
+  });
+  it('counts the share of skills shown', () => {
+    expect(skillMatchPercent([{ shown: true }, { shown: true }, { shown: false }])).toBe(67);
+    expect(skillMatchPercent([])).toBe(0);
+  });
+  it('tidies document text', () => {
+    expect(cleanDocumentText(' A \r\n\n\n\nB\0 ')).toBe('A\n\nB');
+  });
+  it('links only to secure pages', () => {
+    for (const { url } of Object.values(STUDY_RESOURCES)) expect(url).toMatch(/^https:\/\//);
   });
 });

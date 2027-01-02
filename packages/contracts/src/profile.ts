@@ -13,6 +13,10 @@ export const updateProfileSchema = z
       .array(z.string().trim().min(1).max(INPUT_LIMITS.skillMaxChars))
       .max(INPUT_LIMITS.maxSkills),
     experienceSummary: z.string().trim().max(INPUT_LIMITS.experienceMaxChars),
+    // Optional, so an app version from before these existed can still save a profile.
+    currentRole: z.string().trim().max(INPUT_LIMITS.currentRoleMaxChars).optional(),
+    projects: z.string().trim().max(INPUT_LIMITS.projectsMaxChars).optional(),
+    education: z.string().trim().max(INPUT_LIMITS.educationMaxChars).optional(),
   })
   .meta({ id: 'UpdateProfile' });
 export type UpdateProfile = z.infer<typeof updateProfileSchema>;
@@ -27,7 +31,7 @@ export const consentPurposeSchema = z.enum(['ai_processing', 'product_emails']);
 export type ConsentPurpose = z.infer<typeof consentPurposeSchema>;
 
 /** Bump when the privacy notice changes in a way that needs fresh consent. */
-export const CONSENT_VERSION = '2026-12-20';
+export const CONSENT_VERSION = '2027-01-02';
 
 export const recordConsentSchema = z
   .strictObject({

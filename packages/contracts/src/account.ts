@@ -1,6 +1,7 @@
 import { LEDGER_KINDS, MAX_USAGE_PERIODS, USAGE_PERIODS } from '@sanvad/domain';
 import { z } from 'zod';
 import { attemptSchema } from './practice.js';
+import { resumeSchema, targetRoleSchema } from './preparation.js';
 import { consentSchema, profileSchema } from './profile.js';
 
 export const ledgerEntrySchema = z
@@ -40,6 +41,8 @@ export const dataExportSchema = z
     profile: profileSchema.nullable(),
     consents: z.array(consentSchema),
     attempts: z.array(attemptSchema),
+    resumes: z.array(resumeSchema),
+    targetRoles: z.array(targetRoleSchema),
     creditLedger: z.array(ledgerEntrySchema),
   })
   .meta({ id: 'DataExport' });
