@@ -30,7 +30,7 @@ flowchart TD
     CACHE["🟡 override cache<br/>(about 60 s per process)"]
     OVR[("🟡 ai_task_overrides")]
     ENV["✅ AI_&lt;TASK&gt;_MODEL / _EFFORT /<br/>_MAX_OUTPUT_TOKENS"]
-    LLM["Anthropic API<br/>(✅ or simulated client)"]
+    LLM["✅ Provider from AI_PROVIDER<br/>Anthropic, an OpenAI-style API, or simulated"]
     LOG[("✅ llm_calls<br/>tokens, cost, model, prompt_version")]
     METRICS["✅ metrics + trace spans"]
     ADMINUSE["✅ /admin/usage<br/>🟡 group by prompt version"]
@@ -142,7 +142,8 @@ Settings are resolved in this order, and the first one set wins:
 
 1. 🟡 **Database override** for the call type (section 5), read through a cache of about a minute.
 2. ✅ **Environment variables** `AI_<CALL_TYPE>_MODEL`, `AI_<CALL_TYPE>_EFFORT` and `AI_<CALL_TYPE>_MAX_OUTPUT_TOKENS`, for example `AI_PRACTICE_FEEDBACK_MODEL`. These are generated for every call type in `packages/server/src/config/config.ts`, and invalid values stop the process at startup. A change needs a restart.
-3. ✅ **The task's registry entry** in `packages/ai/src/ai-tasks.ts`.
+3. ✅ **`AI_MODEL`**, which sets the model alone, for every task.
+4. ✅ **The task's registry entry** in `packages/ai/src/ai-tasks.ts`. Its output caps are set for Claude, so other providers get at least 8,000 tokens.
 
 Each field resolves on its own. An override that sets only the model keeps the default effort and output cap.
 

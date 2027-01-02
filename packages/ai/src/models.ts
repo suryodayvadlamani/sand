@@ -4,12 +4,20 @@ export type ModelId = (typeof MODEL_IDS)[number];
 export const EFFORT_LEVELS = ['low', 'medium', 'high'] as const;
 export type Effort = (typeof EFFORT_LEVELS)[number];
 
-export type ModelSettings = { model: ModelId; effort: Effort; maxOutputTokens: number };
+export type ModelSettings = {
+  /** One of MODEL_IDS with Anthropic, or whatever name the configured provider uses. */
+  model: string;
+  effort: Effort;
+  maxOutputTokens: number;
+  /** Set when the configured provider's prices are known. Otherwise PRICES applies. */
+  price?: Price;
+};
 
 /** Highest output cap the supported models accept on a streamed request. */
 export const MAX_OUTPUT_TOKENS_LIMIT = 128_000;
 
-type Price = { input: number; cacheRead: number; cacheWrite: number; output: number };
+/** US dollars per million tokens. */
+export type Price = { input: number; cacheRead: number; cacheWrite: number; output: number };
 
 /**
  * List prices in US dollars per million tokens, which is the same number as
@@ -39,8 +47,11 @@ export type TokenUsage = {
 export const totalTokens = (usage: TokenUsage): number =>
   usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens + usage.outputTokens;
 
-export function costMicroUsd(model: string, usage: TokenUsage): number {
-  const price = PRICES[model] ?? HIGHEST_PRICE;
+export function costMicroUsd(
+  model: string,
+  usage: TokenUsage,
+  price: Price = PRICES[model] ?? HIGHEST_PRICE,
+): number {
   return Math.ceil(
     usage.inputTokens * price.input +
       usage.cacheReadTokens * price.cacheRead +
@@ -54,10 +65,11 @@ const MIN_CHARS_PER_TOKEN = 1.5;
 
 /** Upper estimate used to reserve budget before a call: nothing cached, full output. */
 export function worstCaseCostMicroUsd(settings: ModelSettings, promptChars: number): number {
-  return costMicroUsd(settings.model, {
+  const usage = {
     inputTokens: 0,
     cacheReadTokens: 0,
     cacheWriteTokens: Math.ceil(promptChars / MIN_CHARS_PER_TOKEN),
     outputTokens: settings.maxOutputTokens,
-  });
+  };
+  return costMicroUsd(settings.model, usage, settings.price);
 }

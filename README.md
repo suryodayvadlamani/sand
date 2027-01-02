@@ -22,6 +22,18 @@ Sign-in codes are printed in the `pnpm dev` output until you set `SMTP_URL`.
 
 **Feedback is simulated until you add a key.** To use Claude, set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env`, then restart. Each answer then costs money, up to the daily limits in the same file.
 
+**Use another model for local testing.** Set the provider, model name and key. Gemini has a free tier: create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey), then in `.env`:
+
+```sh
+AI_PROVIDER=gemini
+AI_MODEL=gemini-3.5-flash-lite
+AI_API_KEY=your-key
+AI_INPUT_PRICE_USD=0
+AI_OUTPUT_PRICE_USD=0
+```
+
+Google may use what you send on the free tier to improve its products, and people may read it, so test with a made-up resume. The app's consent text still names Anthropic, which is why production refuses every provider but `anthropic`. `openai` works the same way, and `custom` takes any OpenAI-style service through `AI_BASE_URL`. The model must support JSON schema output.
+
 **Mobile:** with the API running, `pnpm dev:mobile`, then open it in a simulator or a development build. On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to your computer's network address.
 
 **Credits:** new accounts get 10. To add more while testing, open your credit balance at the top of the page and press **Add 10 test credits**. Production has no such button. A mock interview holds 5 credits and gives back what it doesn’t score. Coached practice uses one for each answer. Its report is written by the worker, which `pnpm dev` starts too.
