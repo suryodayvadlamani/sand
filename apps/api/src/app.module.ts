@@ -11,6 +11,7 @@ import { InterviewModule } from './interview/interview.module.js';
 import { PracticeModule } from './practice/practice.module.js';
 import { PreparationModule } from './preparation/preparation.module.js';
 import { ProfileModule } from './profile/profile.module.js';
+import { ProgressModule } from './progress/progress.module.js';
 import { UsageModule } from './usage/usage.module.js';
 
 @Global()
@@ -33,6 +34,7 @@ export class AppModule {
         PracticeModule,
         PreparationModule,
         InterviewModule,
+        ProgressModule,
         AccountModule,
         AdminModule,
         UsageModule,

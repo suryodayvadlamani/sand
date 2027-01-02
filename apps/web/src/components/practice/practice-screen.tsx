@@ -4,6 +4,7 @@ import { errorMessage, usePractice } from '@sanvad/api-client';
 import { COMPETENCY_LABELS, DIFFICULTY_LABELS } from '@sanvad/api-client/labels';
 import { INPUT_LIMITS } from '@sanvad/domain';
 import { Lightbulb } from 'lucide-react';
+import Link from 'next/link';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,9 +37,12 @@ export function PracticeScreen() {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <section aria-labelledby="question">
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <Badge>{COMPETENCY_LABELS[question.competency]}</Badge>
           <Badge>{DIFFICULTY_LABELS[question.difficulty]}</Badge>
+          <Link href="/history" className="ml-auto text-sm font-semibold text-primary underline">
+            Past answers
+          </Link>
         </div>
         <h1 id="question" className="mt-3 text-2xl font-bold">
           {question.prompt}

@@ -11,9 +11,11 @@ import {
   hintSchema,
   interviewListSchema,
   interviewSchema,
+  journeySchema,
   meSchema,
   profileDraftSchema,
   profileSchema,
+  progressSchema,
   questionSchema,
   resumeListSchema,
   resumeSchema,
@@ -137,6 +139,8 @@ export function createApiClient(options: ApiClientOptions) {
     deleteInterview: async (id: string): Promise<void> => {
       await send('DELETE', `/v1/interviews/${id}`);
     },
+    progress: () => call(progressSchema, 'GET', '/v1/progress'),
+    journey: () => call(journeySchema, 'GET', '/v1/journey'),
     exportData: () => call(dataExportSchema, 'GET', '/v1/privacy/export'),
     deleteAccount: (input: DeleteAccount) =>
       call(acceptedSchema, 'DELETE', '/v1/privacy/account', input),

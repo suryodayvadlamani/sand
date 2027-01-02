@@ -17,8 +17,8 @@ export function Onboarding() {
   const recordConsent = async (): Promise<void> => {
     if (!hasAiConsent(me)) await consent.mutateAsync({ purpose: 'ai_processing', granted: true });
   };
-  // Someone who only had to agree to a new notice goes back to practice.
-  const next = me.profile ? '/practice' : '/roles/new';
+  // Someone who only had to agree to a new notice goes back to the dashboard.
+  const next = me.profile ? '/dashboard' : '/roles/new';
   const finish = async (): Promise<void> => {
     await recordConsent();
     router.replace(next);

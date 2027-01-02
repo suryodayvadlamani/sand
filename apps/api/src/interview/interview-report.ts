@@ -8,8 +8,17 @@ import {
 } from '@sanvad/domain';
 import type { InterviewRecord } from './interview.repository.js';
 
-const summaryOf = ({ questions, turns }: InterviewRecord) =>
+/** Every score in an interview, averaged over its questions. */
+export const summaryOf = ({ questions, turns }: InterviewRecord) =>
   summarizeInterview(questionResults(questions, turns));
+
+/** Counted from what the person wrote, leaving skips out. */
+export const deliveryIn = (turns: InterviewRecord['turns']) =>
+  deliveryOf(
+    turns
+      .filter(({ speaker, skipped }) => speaker === 'candidate' && !skipped)
+      .map(({ text }) => text),
+  );
 
 /** Puts a finished interview's report together. All averages and counts are worked out here. */
 export function toReport(
@@ -38,11 +47,7 @@ export function toReport(
       const score = dimensions[dimension];
       return score === undefined ? [] : { dimension, score, baseline: before?.[dimension] ?? null };
     }),
-    delivery: deliveryOf(
-      turns
-        .filter(({ speaker, skipped }) => speaker === 'candidate' && !skipped)
-        .map(({ text }) => text),
-    ),
+    delivery: deliveryIn(turns),
     baselineOverall: earlier?.interview.overall ?? null,
     isBaseline,
     questions: questions

@@ -76,6 +76,20 @@ export class InterviewRepository {
     return Promise.all((await this.records(userId, ids)).map((record) => this.view(record)));
   }
 
+  /** Every finished interview, oldest first. */
+  async finished(userId: string): Promise<InterviewRecord[]> {
+    const rows = await this.db
+      .select({ id: interviews.id })
+      .from(interviews)
+      .where(and(eq(interviews.userId, userId), eq(interviews.status, 'done')));
+    return (
+      await this.records(
+        userId,
+        rows.map(({ id }) => id),
+      )
+    ).reverse();
+  }
+
   async view(record: InterviewRecord): Promise<Interview> {
     const { interview, role, questions, turns } = record;
     return {

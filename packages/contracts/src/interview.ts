@@ -78,12 +78,12 @@ export const interviewNarrativeSchema = z.object({
 });
 export type InterviewNarrative = z.infer<typeof interviewNarrativeSchema>;
 
-const deliverySchema = z.object({
+export const deliverySchema = z.object({
   wordsPerAnswer: z.number().int(),
   fillersPer100: z.number(),
   hedgesPer100: z.number(),
 });
-const averageScore = z.number().min(MIN_DIMENSION_SCORE).max(MAX_DIMENSION_SCORE);
+export const interviewAverageSchema = z.number().min(MIN_DIMENSION_SCORE).max(MAX_DIMENSION_SCORE);
 
 export const interviewReportSchema = z.object({
   ...interviewNarrativeSchema.shape,
@@ -92,9 +92,9 @@ export const interviewReportSchema = z.object({
   dimensions: z.array(
     z.object({
       dimension: interviewDimensionSchema,
-      score: averageScore,
+      score: interviewAverageSchema,
       /** The same score in the baseline interview, when there is one to compare with. */
-      baseline: averageScore.nullable(),
+      baseline: interviewAverageSchema.nullable(),
     }),
   ),
   delivery: deliverySchema.nullable(),

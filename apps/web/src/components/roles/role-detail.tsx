@@ -8,11 +8,11 @@ import {
   useSetTaskDone,
 } from '@sanvad/api-client';
 import type { PlanTask, TargetRole } from '@sanvad/contracts';
-import { STUDY_RESOURCES } from '@sanvad/domain';
 import { Check, CircleDashed } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { StudyLink } from '@/components/study-link';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -115,7 +115,6 @@ function Plan({ role }: { role: TargetRole }) {
 }
 
 function Task({ task, onChange }: { task: PlanTask; onChange: (done: boolean) => void }) {
-  const resource = STUDY_RESOURCES[task.topic];
   return (
     <li>
       <label className="flex items-start gap-3">
@@ -129,20 +128,7 @@ function Task({ task, onChange }: { task: PlanTask; onChange: (done: boolean) =>
           {task.text}
         </span>
       </label>
-      {resource && (
-        <p className="mt-1 ml-7 text-sm text-muted-foreground">
-          Read:{' '}
-          <a
-            href={resource.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary underline"
-          >
-            {resource.title}
-          </a>
-          , {resource.by}
-        </p>
-      )}
+      <StudyLink topic={task.topic} className="mt-1 ml-7" />
     </li>
   );
 }
