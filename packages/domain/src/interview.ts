@@ -107,14 +107,21 @@ const plain = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** A loop, because `/[.…]+$/` takes quadratic time on a long run of dots. */
+const withoutTrailingDots = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === '.' || text[end - 1] === '…')) end -= 1;
+  return text.slice(0, end);
+};
+
 /** Whether a quote really appears in what the person said, ignoring case, quote marks and spacing. */
 export function isQuoteFrom(quote: string, source: string): boolean {
-  const wanted = plain(quote).replace(/[.…]+$/, '');
+  const wanted = withoutTrailingDots(plain(quote));
   return wanted !== '' && plain(source).includes(wanted);
 }
 
 const figuresIn = (text: string): string[] =>
-  (text.match(/\d[\d.,]*/g) ?? []).map((figure) => figure.replaceAll(',', '').replace(/\.+$/, ''));
+  (text.match(/\d[\d.,]*/g) ?? []).map((figure) => withoutTrailingDots(figure.replaceAll(',', '')));
 
 /** Figures in a rewritten answer that the person never gave, so they can be warned. */
 export function unsupportedFigures(text: string, source: string): string[] {

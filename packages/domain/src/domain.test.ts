@@ -217,11 +217,20 @@ describe('checks on what was said', () => {
     expect(isQuoteFrom('we cut failed payments by a third...', answer)).toBe(true);
     expect(isQuoteFrom('we cut costs', answer)).toBe(false);
     expect(isQuoteFrom('', answer)).toBe(false);
+    expect(isQuoteFrom('…...', answer)).toBe(false);
   });
   it('finds figures the person never gave', () => {
     const answer = 'We saved 1,200 hours in 2024 across 40 teams.';
     expect(unsupportedFigures('Saved 1200 hours for 40 teams in 2024.', answer)).toEqual([]);
     expect(unsupportedFigures('Saved 4 hours and 35%.', answer)).toEqual(['4', '35']);
+  });
+
+  it('checks long runs of dots quickly', () => {
+    const dots = '.'.repeat(200_000);
+    const started = Date.now();
+    expect(isQuoteFrom(`a${dots}b`, 'a')).toBe(false);
+    expect(unsupportedFigures(`1${dots}2`, '1')).toEqual([`1${dots}2`]);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
   it('counts words, fillers and hedges', () => {
     expect(deliveryOf([])).toBeNull();
