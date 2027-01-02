@@ -8,7 +8,7 @@
 # (render.yaml), because Render builds a Dockerfile's final stage and has no target option.
 ARG SANVAD_SERVICE=web
 
-FROM node:24.24.0-trixie-slim AS base
+FROM node:26.15.1-trixie-slim AS base
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -24,7 +24,7 @@ FROM base AS build-web
 ARG NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_GOOGLE_SIGN_IN NEXT_PUBLIC_SUPPORT_EMAIL NEXT_PUBLIC_SENTRY_DSN
 RUN pnpm turbo run build --filter=@sanvad/web
 
-FROM node:24.24.0-trixie-slim AS runtime
+FROM node:26.15.1-trixie-slim AS runtime
 ENV NODE_ENV=production
 # The services only need `node` at runtime. The base image also ships npm,
 # corepack and yarn, and npm's bundled `tar` carries high-severity CVEs that
