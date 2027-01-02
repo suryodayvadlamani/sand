@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/expo": "1.7.31",
+    "@better-auth/expo": "1.7.32",
     "@expo/metro-runtime": "~58.0.19",
     "@expo/ui": "~58.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -20,7 +20,7 @@
     "@sanvad/contracts": "workspace:*",
     "@sanvad/domain": "workspace:*",
     "@sanvad/theme": "workspace:*",
-    "@sentry/react-native": "~8.28.1",
+    "@sentry/react-native": "~8.41.0",
     "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",
     "expo": "~58.1.4",
@@ -49,7 +49,7 @@
     "@sanvad/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "babel-preset-expo": "~58.0.0",
+    "babel-preset-expo": "~58.0.32",
     "eslint": "catalog:",
     "tailwindcss": "^3.4.19",
     "typescript": "catalog:"

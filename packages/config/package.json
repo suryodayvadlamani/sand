@@ -10,7 +10,7 @@
   "dependencies": {
     "@eslint/js": "^10.0.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.79.0"
   },
   "peerDependencies": {
     "eslint": "^10.0.0",
