@@ -21,7 +21,7 @@
     "env:create": "node scripts/create-env.mjs",
     "infra:local": "node scripts/local-infra.mjs",
     "infra:docker": "docker compose -f infra/compose.yaml up -d",
-    "db:setup": "pnpm --filter @sanvad/db build && pnpm --filter @sanvad/db migrate && pnpm --filter @sanvad/db seed",
+    "db:setup": "pnpm --filter @sanvad/db... build && pnpm --filter @sanvad/db migrate && pnpm --filter @sanvad/db seed",
     "eval": "pnpm --filter @sanvad/worker eval"
   },
   "devDependencies": {
