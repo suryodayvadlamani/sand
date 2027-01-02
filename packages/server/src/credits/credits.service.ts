@@ -9,6 +9,8 @@ import { DATABASE } from '../platform/tokens.js';
 export type Owner = { userId: string; orgId: string };
 export type Reservation = Owner & { reservationId: string; credits: number };
 
+type Unused = { credits: number; reason: string };
+
 const { creditLedger } = schema;
 
 /**
@@ -61,7 +63,9 @@ export class CreditsService {
     if (!canAfford(await this.balance(owner.userId, transaction), request.credits)) {
       throw new AppError(
         'INSUFFICIENT_CREDITS',
-        'You have no credits left for another evaluated answer.',
+        request.credits === 1
+          ? 'You have no credits left for another evaluated answer.'
+          : `This needs ${request.credits} credits, and you do not have enough left.`,
       );
     }
     const reservationId = randomUUID();
@@ -73,12 +77,30 @@ export class CreditsService {
     return { ...owner, reservationId, credits: request.credits };
   }
 
-  async commit(reservation: Reservation, executor: DatabaseExecutor = this.db): Promise<void> {
-    await this.settle('commit', reservation, 'Answer evaluated', executor);
+  /**
+   * Records the spend. Credits that turned out not to be needed are given back
+   * as a refund, because a reservation can only be settled whole.
+   */
+  async commit(
+    reservation: Reservation,
+    executor: DatabaseExecutor = this.db,
+    { reason = 'Answer evaluated', unused }: { reason?: string; unused?: Unused } = {},
+  ): Promise<void> {
+    await this.settle('commit', reservation, reason, executor);
+    if (!unused || unused.credits === 0) return;
+    await this.append(executor, reservation, 'refund', unused.credits, {
+      reason: unused.reason,
+      idempotencyKey: `refund:${reservation.reservationId}`,
+      reservationId: reservation.reservationId,
+    });
   }
 
-  async release(reservation: Reservation, executor: DatabaseExecutor = this.db): Promise<void> {
-    await this.settle('release', reservation, 'Evaluation did not finish', executor);
+  async release(
+    reservation: Reservation,
+    executor: DatabaseExecutor = this.db,
+    reason = 'Evaluation did not finish',
+  ): Promise<void> {
+    await this.settle('release', reservation, reason, executor);
   }
 
   private async settle(

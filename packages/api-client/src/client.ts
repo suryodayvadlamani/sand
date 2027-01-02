@@ -9,6 +9,8 @@ import {
   creditsSchema,
   dataExportSchema,
   hintSchema,
+  interviewListSchema,
+  interviewSchema,
   meSchema,
   profileDraftSchema,
   profileSchema,
@@ -18,6 +20,7 @@ import {
   targetRoleListSchema,
   targetRoleSchema,
   type AiUserUsageQuery,
+  type AnswerInterview,
   type MyUsageQuery,
   type Competency,
   type CreateResume,
@@ -25,6 +28,7 @@ import {
   type DeleteAccount,
   type PracticeStreamEvent,
   type RecordConsent,
+  type StartInterview,
   type SubmitAnswer,
   type TestTopUp,
   type UpdateProfile,
@@ -122,6 +126,16 @@ export function createApiClient(options: ApiClientOptions) {
     },
     setTaskDone: async (roleId: string, taskId: string, done: boolean): Promise<void> => {
       await send('PUT', `/v1/roles/${roleId}/tasks/${taskId}`, { done });
+    },
+    interviews: async () => (await call(interviewListSchema, 'GET', '/v1/interviews')).items,
+    interview: (id: string) => call(interviewSchema, 'GET', `/v1/interviews/${id}`),
+    startInterview: (input: StartInterview) =>
+      call(interviewSchema, 'POST', '/v1/interviews', input),
+    answerInterview: (id: string, input: AnswerInterview) =>
+      call(interviewSchema, 'POST', `/v1/interviews/${id}/answers`, input),
+    finishInterview: (id: string) => call(interviewSchema, 'POST', `/v1/interviews/${id}/finish`),
+    deleteInterview: async (id: string): Promise<void> => {
+      await send('DELETE', `/v1/interviews/${id}`);
     },
     exportData: () => call(dataExportSchema, 'GET', '/v1/privacy/export'),
     deleteAccount: (input: DeleteAccount) =>

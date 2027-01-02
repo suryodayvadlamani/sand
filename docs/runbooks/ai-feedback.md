@@ -9,4 +9,4 @@ Alerts: p95 above 15 seconds, or more than 5% of model calls not succeeding.
 4. `invalid_output`: check whether output tokens are near the task's cap in `packages/ai/src/ai-tasks.ts`. To raise it without a deploy, set `AI_PRACTICE_FEEDBACK_MAX_OUTPUT_TOKENS` and restart.
 5. To switch model without a deploy, set `AI_PRACTICE_FEEDBACK_MODEL` and restart. Scores can shift between models, so do this only in an incident.
 
-Failed evaluations release their credit automatically.
+Failed evaluations release their credit automatically. A mock interview that can’t be scored releases all its credits, and the person can press Try again.

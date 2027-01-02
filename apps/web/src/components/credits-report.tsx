@@ -2,7 +2,7 @@
 
 import { errorMessage, useAddTestCredits, useCredits } from '@sanvad/api-client';
 import type { LedgerEntry } from '@sanvad/contracts';
-import { creditActivity, TEST_TOP_UP_CREDITS } from '@sanvad/domain';
+import { creditActivity, MOCK_INTERVIEW_COST_CREDITS, TEST_TOP_UP_CREDITS } from '@sanvad/domain';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,6 +11,8 @@ const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeSty
 const signed = new Intl.NumberFormat('en-IN', { signDisplay: 'exceptZero' });
 
 const describe = ({ kind, reason }: LedgerEntry): string => {
+  // Interviews describe themselves. Practice entries are worded for the ledger.
+  if (/interview/i.test(reason)) return reason;
   if (kind === 'reserve') return 'Answer sent for feedback';
   if (kind === 'release') return 'Credit returned because feedback did not finish';
   return reason;
@@ -64,6 +66,10 @@ export function CreditsReport() {
               <h2 className="font-semibold">How credits work</h2>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>One credit gets you feedback on one answer.</li>
+                <li>
+                  A mock interview holds {MOCK_INTERVIEW_COST_CREDITS} credits, one per question.
+                  You get back any that are not scored.
+                </li>
                 <li>Questions, hints and skips are free.</li>
                 <li>If feedback fails, the credit comes back by itself.</li>
               </ul>

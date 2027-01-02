@@ -4,6 +4,7 @@ import { schema, type Database } from '@sanvad/db';
 import { AuditLog, CreditsService, DATABASE, JobQueue } from '@sanvad/server';
 import { eq } from 'drizzle-orm';
 import type { Principal } from '../http/principal.js';
+import { InterviewRepository } from '../interview/interview.repository.js';
 import { PracticeRepository } from '../practice/practice.repository.js';
 import { PreparationRepository } from '../preparation/preparation.repository.js';
 import { ProfileRepository } from '../profile/profile.repository.js';
@@ -19,20 +20,23 @@ export class PrivacyService {
     @Inject(ProfileRepository) private readonly profiles: ProfileRepository,
     @Inject(PracticeRepository) private readonly practice: PracticeRepository,
     @Inject(PreparationRepository) private readonly preparation: PreparationRepository,
+    @Inject(InterviewRepository) private readonly interviews: InterviewRepository,
     @Inject(CreditsService) private readonly credits: CreditsService,
     @Inject(AuditLog) private readonly audit: AuditLog,
     @Inject(JobQueue) private readonly jobs: JobQueue,
   ) {}
 
   async export({ userId, name, email, createdAt }: Principal): Promise<DataExport> {
-    const [profile, consents, attempts, resumes, targetRoles, ledger] = await Promise.all([
-      this.profiles.find(userId),
-      this.profiles.consentHistory(userId),
-      this.practice.allAttempts(userId),
-      this.preparation.resumes(userId),
-      this.preparation.roles(userId),
-      this.credits.recentEntries(userId, ALL_ENTRIES),
-    ]);
+    const [profile, consents, attempts, resumes, targetRoles, interviews, ledger] =
+      await Promise.all([
+        this.profiles.find(userId),
+        this.profiles.consentHistory(userId),
+        this.practice.allAttempts(userId),
+        this.preparation.resumes(userId),
+        this.preparation.roles(userId),
+        this.interviews.all(userId),
+        this.credits.recentEntries(userId, ALL_ENTRIES),
+      ]);
     await this.audit.record({ action: 'privacy.exported', actorId: userId });
     return {
       exportedAt: new Date().toISOString(),
@@ -42,6 +46,7 @@ export class PrivacyService {
       attempts,
       resumes,
       targetRoles,
+      interviews,
       creditLedger: ledger.map(toLedgerEntry),
     };
   }

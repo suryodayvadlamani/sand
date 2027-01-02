@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'mkdir -p .local && node ../../packages/db/dist/cli/migrate.js && node ../../packages/db/dist/cli/seed.js && node ../api/dist/main.js 2>&1 | tee .local/api-e2e.log',
+        'mkdir -p .local && node ../../packages/db/dist/cli/migrate.js && node ../../packages/db/dist/cli/seed.js && (node ../worker/dist/main.js > .local/worker-e2e.log 2>&1 &) && node ../api/dist/main.js 2>&1 | tee .local/api-e2e.log',
       url: `${apiUrl}/health/ready`,
       env: {
         NODE_ENV: 'test',

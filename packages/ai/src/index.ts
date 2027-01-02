@@ -2,6 +2,8 @@ export * from './ai-tasks.js';
 export * from './data-block.js';
 export * from './evaluation/fixtures.js';
 export * from './evaluation/report.js';
+export * from './interview/interview-prompts.js';
+export * from './interview/question-evaluation.js';
 export * from './models.js';
 export * from './practice/feedback-prompt.js';
 export * from './preparation/resume-prompt.js';

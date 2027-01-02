@@ -6,6 +6,8 @@ const ANSWER =
   'I led our billing migration, split it into four steps, and cut failed payments by 32 percent in two months.';
 
 async function expectAccessible(page: Page): Promise<void> {
+  // The title is swapped for a moment while the app moves between pages.
+  await expect(page).toHaveTitle(/./);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     const { violations } = await new AxeBuilder({ page })
@@ -121,6 +123,7 @@ test('a new person can practise, retry, review and delete their account', async 
   await expectAccessible(page);
 
   await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByLabel(/to confirm/)).toBeVisible();
   await expectAccessible(page);
   await page.getByLabel(/to confirm/).fill(email);
   await page.getByRole('button', { name: 'Delete my account' }).click();
@@ -140,6 +143,54 @@ test('an answer written offline is sent when the connection returns', async ({ p
   await context.setOffline(false);
   await expect(page.getByRole('meter')).toHaveCount(5);
   await expect(page.getByText('9 credits')).toBeVisible();
+});
+
+test('a mock interview follows up, scores the answers and reports', async ({ page }) => {
+  test.slow();
+  const errors = watchForErrors(page);
+  await signUp(page);
+  await onboard(page);
+  await page.getByRole('link', { name: 'Interviews' }).click();
+  await page.getByRole('link', { name: 'Add a role' }).click();
+  await page.getByLabel('Role title').fill('Senior product manager');
+  await page.getByRole('button', { name: 'Create my plan' }).click();
+  await page.getByRole('link', { name: 'Mock interview' }).click();
+  await expect(page.getByRole('button', { name: 'Start interview' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Start interview' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Question 1 of 5' })).toBeVisible();
+  await expect(page.getByText('5 credits')).toBeVisible();
+  const answer = page.getByLabel('Your answer');
+  const send = page.getByRole('button', { name: 'Send answer' });
+  await answer.fill('I led the move to a new billing system.');
+  await send.click();
+  await expect(page.getByText('What was the result, in numbers?')).toBeVisible();
+  await expect(answer).toHaveValue('');
+  await expectAccessible(page);
+  // The conversation is kept on the server, so leaving loses nothing.
+  await page.reload();
+  await expect(page.getByText('What was the result, in numbers?')).toBeVisible();
+  await answer.fill('Failed payments fell by 32 percent.');
+  await send.click();
+  await expect(page.getByRole('heading', { name: 'Question 2 of 5' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip question' }).click();
+  await expect(page.getByRole('heading', { name: 'Question 3 of 5' })).toBeVisible();
+  await page.getByRole('button', { name: 'End interview' }).click();
+  await page.getByRole('button', { name: 'End and get report' }).click();
+
+  await expect(page.getByText('This is a simulated report')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('You ended after 2 of 5 questions')).toBeVisible();
+  await expect(page.getByText('9 credits')).toBeVisible();
+  await expect(page.getByText('Failed payments fell by 32 percent.')).toBeVisible();
+  await expect(page.getByText('Skipped', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Delete interview' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page).toHaveURL(/interviews$/);
+  await expect(page.getByText('Past interviews')).toBeHidden();
+  expect(errors).toEqual([]);
 });
 
 test('a resume fills the profile, and a job description becomes a prep plan', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CreateResume, Resume, TargetRole } from '@sanvad/contracts';
-import { schema, type Database } from '@sanvad/db';
+import { schema, type Database, type DatabaseExecutor } from '@sanvad/db';
 import { skillMatchPercent } from '@sanvad/domain';
 import { DATABASE, type Owner } from '@sanvad/server';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -133,12 +133,18 @@ export class PreparationRepository {
     });
   }
 
-  async deleteRole(userId: string, id: string): Promise<boolean> {
-    const rows = await this.db
-      .delete(targetRoles)
+  /** Holds a role until the transaction ends, so nothing new can be attached to it. */
+  async lockRole(tx: DatabaseExecutor, userId: string, id: string): Promise<boolean> {
+    const rows = await tx
+      .select({ id: targetRoles.id })
+      .from(targetRoles)
       .where(and(eq(targetRoles.userId, userId), eq(targetRoles.id, id)))
-      .returning({ id: targetRoles.id });
+      .for('update');
     return rows.length > 0;
+  }
+
+  async deleteRole(tx: DatabaseExecutor, userId: string, id: string): Promise<void> {
+    await tx.delete(targetRoles).where(and(eq(targetRoles.userId, userId), eq(targetRoles.id, id)));
   }
 
   /** Keeps the first completion time when a task is marked done twice. */
