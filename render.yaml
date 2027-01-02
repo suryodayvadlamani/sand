@@ -1,0 +1,112 @@
+# Render Blueprint for the API, the worker, Postgres and Redis (Key Value).
+# Create it once in Render: New > Blueprint, pick this repository. See docs/deploy.md.
+# The web app is on Vercel (apps/web/vercel.json); the mobile app ships through EAS.
+#
+# Everything runs in Singapore, Render's closest region to India, on the private
+# network: the database and Redis accept no outside connections.
+
+databases:
+  - name: sanvad-db
+    databaseName: sanvad
+    user: sanvad
+    region: singapore
+    postgresMajorVersion: '17'
+    plan: 0.1c-256mb
+
+services:
+  - type: keyvalue
+    name: sanvad-redis
+    region: singapore
+    plan: 256mb
+    # BullMQ jobs must never be evicted, and must survive a restart.
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+    ipAllowList: []
+
+  - type: web
+    name: sanvad-api
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    # Tables first, then the question bank. Both are safe to run on every deploy.
+    preDeployCommand: node node_modules/@sanvad/db/dist/cli/migrate.js && node node_modules/@sanvad/db/dist/cli/seed.js
+    autoDeployTrigger: checksPass
+    buildFilter:
+      ignoredPaths: [apps/web/**, apps/mobile/**, docs/**, '**/*.md']
+    envVars:
+      - fromGroup: sanvad-shared
+      - key: SANVAD_SERVICE
+        value: api
+      - key: DATABASE_URL
+        fromDatabase: { name: sanvad-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: sanvad-redis, property: connectionString }
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: API_PORT
+        value: '10000'
+      # Render's load balancer is the one proxy in front of the API.
+      - key: TRUSTED_PROXY_HOPS
+        value: '1'
+      # Your domains. Asked for when the Blueprint is created.
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: WEB_ORIGINS
+        sync: false
+      - key: COOKIE_DOMAIN
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: worker
+    name: sanvad-worker
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    buildFilter:
+      ignoredPaths: [apps/web/**, apps/mobile/**, docs/**, '**/*.md']
+    envVars:
+      - fromGroup: sanvad-shared
+      - key: SANVAD_SERVICE
+        value: worker
+      - key: DATABASE_URL
+        fromDatabase: { name: sanvad-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: sanvad-redis, property: connectionString }
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+envVarGroups:
+  - name: sanvad-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Real Claude feedback. The API refuses to start in production with `simulated`.
+      - key: AI_PROVIDER
+        value: anthropic
+      - key: AI_USER_DAILY_LIMIT_USD
+        value: '1'
+      - key: AI_GLOBAL_DAILY_LIMIT_USD
+        value: '20'
+      - key: AI_EVALUATIONS_PER_MINUTE
+        value: '10'

@@ -3,6 +3,11 @@
 #   docker build -f infra/Dockerfile --target worker -t sanvad-worker .
 #   docker build -f infra/Dockerfile --target web --build-arg NEXT_PUBLIC_API_URL=https://api.example.com \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -t sanvad-web .
+# Without --target, --build-arg SANVAD_SERVICE=api|worker|web picks the image (default web).
+# Which image a plain build produces: api, worker or web. Render sets it per service
+# (render.yaml), because Render builds a Dockerfile's final stage and has no target option.
+ARG SANVAD_SERVICE=web
+
 FROM node:24.24.0-trixie-slim AS base
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -49,3 +54,6 @@ COPY --from=build-web /repo/apps/web/.next/standalone ./
 COPY --from=build-web /repo/apps/web/.next/static ./apps/web/.next/static
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
+
+# The final stage, picked by SANVAD_SERVICE. `--target api|worker|web` still works too.
+FROM ${SANVAD_SERVICE} AS release
