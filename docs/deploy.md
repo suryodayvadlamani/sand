@@ -1,6 +1,6 @@
 # Deploying Sanvad
 
-Sanvad runs in four places. Each one deploys from this repository when `main` changes.
+Sanvad runs in four places. The web app, API, worker and mobile app deploy from this repository when `main` changes.
 
 | Part           | Where                          | Config in this repo    |
 | -------------- | ------------------------------ | ---------------------- |
