@@ -9,6 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         '/practice',
         '/roles',
+        '/interviews',
         '/resumes',
         '/history',
         '/settings',

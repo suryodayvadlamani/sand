@@ -12,6 +12,7 @@ import {
   JOB_NAMES,
   LOGGER,
   QUEUE_NAMES,
+  scoreInterviewJobSchema,
   withSpan,
   type BaseConfig,
   type Logger,
@@ -19,9 +20,12 @@ import {
 import * as Sentry from '@sentry/node';
 import { Queue, UnrecoverableError, Worker, type ConnectionOptions, type Job } from 'bullmq';
 import { AccountEraser } from './jobs/account-eraser.js';
+import { InterviewScorer } from './jobs/interview-scorer.js';
 import { Maintenance } from './jobs/maintenance.js';
 
 const MINUTE_MS = 60_000;
+/** Scoring mostly waits for the model, so one person's interview need not hold up the next. */
+const INTERVIEWS_AT_ONCE = 5;
 const queueJobs = metrics.getMeter('sanvad.queue').createObservableGauge('sanvad.queue.jobs', {
   description: 'Jobs by queue and state',
 });
@@ -43,6 +47,7 @@ export class Consumers implements OnApplicationBootstrap, BeforeApplicationShutd
     @Inject(CONFIG) config: BaseConfig,
     @Inject(LOGGER) private readonly logger: Logger,
     @Inject(AccountEraser) private readonly eraser: AccountEraser,
+    @Inject(InterviewScorer) private readonly scorer: InterviewScorer,
     @Inject(Maintenance) private readonly maintenance: Maintenance,
   ) {
     this.connection = { url: config.redisUrl, maxRetriesPerRequest: null };
@@ -51,12 +56,19 @@ export class Consumers implements OnApplicationBootstrap, BeforeApplicationShutd
   async onApplicationBootstrap(): Promise<void> {
     this.consume(QUEUE_NAMES.privacy, (job) => this.runPrivacyJob(job));
     this.consume(QUEUE_NAMES.maintenance, (job) => this.runMaintenanceJob(job));
+    this.consume(QUEUE_NAMES.interviews, (job) => this.runInterviewJob(job), INTERVIEWS_AT_ONCE);
 
     const schedule = this.openQueue(QUEUE_NAMES.maintenance);
     this.openQueue(QUEUE_NAMES.privacy);
+    this.openQueue(QUEUE_NAMES.interviews);
     const keep = { removeOnComplete: 10, removeOnFail: 100 };
     await schedule.upsertJobScheduler(
       JOB_NAMES.recoverStaleAttempts,
+      { every: 5 * MINUTE_MS },
+      { opts: keep },
+    );
+    await schedule.upsertJobScheduler(
+      JOB_NAMES.recoverStaleInterviews,
       { every: 5 * MINUTE_MS },
       { opts: keep },
     );
@@ -98,11 +110,32 @@ export class Consumers implements OnApplicationBootstrap, BeforeApplicationShutd
     );
   }
 
+  private async runInterviewJob(job: Job): Promise<string> {
+    const payload = scoreInterviewJobSchema.safeParse(job.data);
+    if (!payload.success) throw new UnrecoverableError('Invalid score-interview payload');
+    const { interviewId, trace } = payload.data;
+    return continueTrace(trace, () =>
+      withSpan('job score-interview', async () => {
+        try {
+          return await this.scorer.score(interviewId);
+        } catch (error) {
+          const isLastTry = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+          if (isLastTry) await this.scorer.giveUp(interviewId);
+          throw error;
+        }
+      }),
+    );
+  }
+
   private runMaintenanceJob(job: Job): Promise<number> {
     switch (job.name) {
       case JOB_NAMES.recoverStaleAttempts:
         return withSpan('job recover-stale-attempts', () =>
           this.maintenance.recoverStaleAttempts(),
+        );
+      case JOB_NAMES.recoverStaleInterviews:
+        return withSpan('job recover-stale-interviews', () =>
+          this.maintenance.recoverStaleInterviews(),
         );
       case JOB_NAMES.purgeExpiredVerifications:
         return withSpan('job purge-expired-verifications', () =>
@@ -113,8 +146,8 @@ export class Consumers implements OnApplicationBootstrap, BeforeApplicationShutd
     }
   }
 
-  private consume(queue: string, handler: (job: Job) => Promise<unknown>): void {
-    const worker = new Worker(queue, handler, { connection: this.connection });
+  private consume(queue: string, handler: (job: Job) => Promise<unknown>, concurrency = 1): void {
+    const worker = new Worker(queue, handler, { connection: this.connection, concurrency });
     worker.on('completed', (job, result: unknown) =>
       this.logger.info({ job: job.name, jobId: job.id, result }, 'Job completed'),
     );

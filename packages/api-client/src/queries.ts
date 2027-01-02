@@ -18,6 +18,8 @@ export const queryKeys = {
   resumes: ['resumes'],
   roles: ['roles'],
   role: (id: string) => ['roles', id],
+  interviews: ['interviews'],
+  interview: (id: string) => ['interviews', id],
   aiUsage: (days: number) => ['ai-usage', days],
   aiUserUsage: (query: AiUserUsageQuery) => ['ai-usage', 'by-user', query],
   myUsage: (query: MyUsageQuery) => ['my-usage', query],

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { schema, type Database } from '@sanvad/db';
-import { EVALUATION_COST_CREDITS } from '@sanvad/domain';
+import { EVALUATION_COST_CREDITS, MOCK_INTERVIEW_COST_CREDITS } from '@sanvad/domain';
 import { CreditsService, DATABASE } from '@sanvad/server';
 import { and, eq, lt } from 'drizzle-orm';
 
-const { practiceAttempts, verifications } = schema;
+const { interviews, practiceAttempts, verifications } = schema;
 /** Far longer than any evaluation can run, so live work is never touched. */
 const STALE_AFTER_MS = 10 * 60 * 1_000;
 
@@ -30,6 +30,25 @@ export class Maintenance {
         if (!reservationId) continue;
         await this.credits.release(
           { userId, orgId, reservationId, credits: EVALUATION_COST_CREDITS },
+          tx,
+        );
+      }
+      return stale.length;
+    });
+  }
+
+  /** Gives the credits back for any interview whose scoring was lost. The person can try again. */
+  async recoverStaleInterviews(now = new Date()): Promise<number> {
+    const staleBefore = new Date(now.getTime() - STALE_AFTER_MS);
+    return this.db.transaction(async (tx) => {
+      const stale = await tx
+        .update(interviews)
+        .set({ status: 'failed' })
+        .where(and(eq(interviews.status, 'scoring'), lt(interviews.scoringStartedAt, staleBefore)))
+        .returning();
+      for (const { userId, orgId, reservationId } of stale) {
+        await this.credits.release(
+          { userId, orgId, reservationId, credits: MOCK_INTERVIEW_COST_CREDITS },
           tx,
         );
       }

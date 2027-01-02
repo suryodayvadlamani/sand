@@ -62,9 +62,12 @@ Each module is one entry in `AI_TASKS` in `packages/ai/src/ai-tasks.ts`. `CallTy
 | `practice_feedback`          | Scores one practice answer on five dimensions, with feedback | ✅ Exists |
 | `resume_profile`             | Reads profile details from a resume for the person to check  | ✅ Exists |
 | `role_plan`                  | Compares a profile with a job and writes a weekly prep plan  | ✅ Exists |
+| `interview_plan`             | Writes the questions for one mock interview                  | ✅ Exists |
+| `interview_move`             | Chooses a follow-up, or moves on, after each answer          | ✅ Exists |
+| `interview_scoring`          | Scores one interview question with its follow-ups            | ✅ Exists |
+| `interview_debrief`          | Sums up a scored interview in a few lines                    | ✅ Exists |
 | `resume_evaluation`          | Assesses a resume against the person's target role           | 🟡 Next   |
 | `resume_jd_matching`         | Compares a resume with a job description                     | 🟡 Next   |
-| `interview_evaluation`       | Assesses a whole mock interview across its answers           | 🟡 Next   |
 | `behavioral_answer_feedback` | Feedback on a behavioural (STAR-style) answer                | 🟡 Next   |
 | `technical_answer_feedback`  | Feedback on a technical answer, including correctness        | 🟡 Next   |
 
@@ -207,7 +210,6 @@ These are starting points. Each one should be confirmed with the evaluation set 
 | `practice_feedback`          | Opus 5.5, low effort (today's default)         | Its scores are the product, and the rubric asks for judgement: it must allow for answers in a second language, and it must not invent facts in the outline. This is the highest-volume call, so it is the biggest saving if a cheaper model holds up. Run `pnpm eval` with Sonnet 5.5 and Haiku 5.5 on a real set, and switch only if the error and band agreement stay within tolerance. |
 | `behavioral_answer_feedback` | Same as `practice_feedback`                    | Same task shape and rubric.                                                                                                                                                                                                                                                                                                                                                               |
 | `technical_answer_feedback`  | Opus 5.5, medium effort                        | It has to judge whether technical content is correct. Wrong feedback here does the most harm, and more thinking helps with correctness.                                                                                                                                                                                                                                                   |
-| `interview_evaluation`       | Opus 5.5, medium effort                        | A long input across many answers, and an overall judgement. It runs once per interview, so its total cost is low.                                                                                                                                                                                                                                                                         |
 | `resume_evaluation`          | Sonnet 5.5, low effort                         | A structured review against a role. This is everyday work that doesn't need the top model, and it runs rarely per person.                                                                                                                                                                                                                                                                 |
 | `resume_jd_matching`         | Haiku 5.5 to extract, then Sonnet 5.5 to match | Pulling skills and requirements out of both documents is extraction, which Haiku handles at a fraction of the cost, and the extracted resume can be cached and reused across many job descriptions. The match explanation needs judgement, so use Sonnet. If one call is simpler, start with Sonnet alone.                                                                                |
 

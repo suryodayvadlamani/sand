@@ -15,6 +15,12 @@ import {
 } from './account.js';
 import { errorBodySchema } from './errors.js';
 import {
+  answerInterviewSchema,
+  interviewListSchema,
+  interviewSchema,
+  startInterviewSchema,
+} from './interview.js';
+import {
   attemptPageSchema,
   attemptSchema,
   hintSchema,
@@ -150,7 +156,11 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           requestParams: idPath,
           responses: ok(targetRoleSchema),
         },
-        delete: { summary: 'Delete a role', requestParams: idPath, responses: noContent },
+        delete: {
+          summary: 'Delete a role and its interviews',
+          requestParams: idPath,
+          responses: noContent,
+        },
       },
       '/v1/roles/{id}/tasks/{taskId}': {
         put: {
@@ -158,6 +168,41 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           requestParams: { path: z.object({ id: z.uuid(), taskId: z.uuid() }) },
           requestBody: body(updatePlanTaskSchema),
           responses: noContent,
+        },
+      },
+      '/v1/interviews': {
+        get: { summary: 'Mock interviews, newest first', responses: ok(interviewListSchema) },
+        post: {
+          summary: 'Start a mock interview. Holds its credits until it is scored',
+          requestBody: body(startInterviewSchema),
+          responses: ok(interviewSchema),
+        },
+      },
+      '/v1/interviews/{id}': {
+        get: {
+          summary: 'One interview, with its report once scored',
+          requestParams: idPath,
+          responses: ok(interviewSchema),
+        },
+        delete: {
+          summary: 'Delete an interview. An unfinished one gives its credits back',
+          requestParams: idPath,
+          responses: noContent,
+        },
+      },
+      '/v1/interviews/{id}/answers': {
+        post: {
+          summary: 'Answer or skip, and get the interviewer’s next words',
+          requestParams: idPath,
+          requestBody: body(answerInterviewSchema),
+          responses: ok(interviewSchema),
+        },
+      },
+      '/v1/interviews/{id}/finish': {
+        post: {
+          summary: 'End early, or try again to score an interview that failed',
+          requestParams: idPath,
+          responses: ok(interviewSchema),
         },
       },
       '/v1/credits': {

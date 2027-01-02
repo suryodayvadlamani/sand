@@ -1,5 +1,16 @@
-import type { Competency, Evaluation, ExperienceLevel, Question } from '@sanvad/contracts';
-import type { RubricDimension } from '@sanvad/domain';
+import type {
+  AnswerOutcome,
+  Competency,
+  Evaluation,
+  ExperienceLevel,
+  Question,
+} from '@sanvad/contracts';
+import type {
+  InterviewDimension,
+  InterviewDimensionGroup,
+  InterviewKind,
+  RubricDimension,
+} from '@sanvad/domain';
 
 export const COMPETENCY_LABELS: Record<Competency, string> = {
   ownership: 'Ownership',
@@ -37,4 +48,37 @@ export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
   mid: 'Mid level',
   senior: 'Senior',
   lead: 'Lead or manager',
+};
+export const INTERVIEW_KIND_LABELS: Record<InterviewKind, string> = {
+  mixed: 'Mixed',
+  behavioural: 'Behavioural',
+  technical: 'Technical',
+};
+export const INTERVIEW_GROUP_LABELS: Record<InterviewDimensionGroup, string> = {
+  behavioural: 'Behavioural',
+  technical: 'Technical',
+  communication: 'Communication',
+};
+export const INTERVIEW_DIMENSION_LABELS: Record<InterviewDimension, string> = {
+  structure: 'Story structure',
+  ownership: 'Ownership',
+  impact: 'Impact and results',
+  reflection: 'Learning',
+  relevance: 'Relevance',
+  correctness: 'Correctness',
+  depth: 'Depth',
+  tradeoffs: 'Trade-offs',
+  clarity: 'Clarity',
+  conciseness: 'Conciseness',
+  directness: 'Directness',
+  confidence: 'Confident wording',
+};
+export const OUTCOMES: Record<
+  AnswerOutcome,
+  { label: string; tone: 'destructive' | 'warning' | 'accent' | 'success' }
+> = {
+  strong: { label: 'Strong answer', tone: 'success' },
+  right_but_unclear: { label: 'Right idea, reword it', tone: 'accent' },
+  partial: { label: 'Partly there', tone: 'warning' },
+  incorrect: { label: 'Needs correction', tone: 'destructive' },
 };
