@@ -127,6 +127,16 @@ describe('the next step', () => {
       roleId: 'a',
     });
   });
+  it('offers to score a failed interview again, until a newer one is taken', () => {
+    const roles = [role('a', null)];
+    const failed = { id: 'f', status: 'failed' };
+    expect(nextStep({ roles, interviews: [failed] })).toEqual({
+      kind: 'retry_scoring',
+      interviewId: 'f',
+    });
+    const interviews = [{ id: 'i', status: 'done' }, failed];
+    expect(nextStep({ roles, interviews }).kind).toBe('take_baseline');
+  });
   it('puts an unfinished interview first, then one being scored', () => {
     const roles = [role('a', null)];
     const scoring = { id: 's', status: 'scoring' };

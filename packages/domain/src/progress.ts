@@ -148,6 +148,7 @@ export type NextStep =
   | { kind: 'continue_interview'; interviewId: string }
   | { kind: 'add_role' }
   | { kind: 'await_report'; interviewId: string }
+  | { kind: 'retry_scoring'; interviewId: string }
   | { kind: 'take_baseline'; roleId: string }
   | { kind: 'study_topic'; roleId: string; weakTopic: WeakTopic }
   | { kind: 'take_interview'; roleId: string };
@@ -164,6 +165,8 @@ export function nextStep({
   if (active) return { kind: 'continue_interview', interviewId: active.id };
   const scoring = interviews.find(({ status }) => status === 'scoring');
   if (scoring) return { kind: 'await_report', interviewId: scoring.id };
+  const [newest] = interviews;
+  if (newest?.status === 'failed') return { kind: 'retry_scoring', interviewId: newest.id };
   const [latest] = roles;
   if (!latest) return { kind: 'add_role' };
   const unmeasured = roles.find((role) => role.readiness === null);
