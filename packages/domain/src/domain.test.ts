@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  creditActivity,
   ledgerAmount,
   overallScore,
   redactContactDetails,
@@ -38,6 +39,21 @@ describe('credits', () => {
   it('nets to the price when committed and to zero when released', () => {
     expect(ledgerAmount('reserve', 1) + ledgerAmount('commit', 1)).toBe(-1);
     expect(ledgerAmount('reserve', 1) + ledgerAmount('release', 1)).toBe(0);
+  });
+  it('shows the balance after each entry, leaving out settlements that moved nothing', () => {
+    const activity = creditActivity(9, [
+      { kind: 'release', amount: 1 },
+      { kind: 'reserve', amount: -1 },
+      { kind: 'commit', amount: 0 },
+      { kind: 'reserve', amount: -1 },
+      { kind: 'grant', amount: 10 },
+    ]);
+    expect(activity.map(({ kind, balanceAfter }) => [kind, balanceAfter])).toEqual([
+      ['release', 9],
+      ['reserve', 8],
+      ['reserve', 9],
+      ['grant', 10],
+    ]);
   });
   it.each([0, -1, 1.5])('rejects %d credits', (n) => {
     expect(() => ledgerAmount('grant', n)).toThrow(RangeError);

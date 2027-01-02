@@ -109,6 +109,17 @@ test('a new person can practise, retry, review and delete their account', async 
   await page.getByRole('link', { name: new RegExp(question?.slice(0, 30) ?? '') }).click();
   await expect(page.getByText(ANSWER)).toBeVisible();
 
+  await page.getByRole('link', { name: 'Credits', exact: true }).click();
+  await expect(page.getByText('Enough for 9 more answers')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Answer sent for feedback.*-1 9/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Welcome credits.*\+10 10/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Add 10 test credits' }).click();
+  await expect(page.getByRole('row', { name: /Test credits.*\+10 19/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: '19 credits' })).toBeVisible();
+  await page.getByText('Technical details: AI tokens and cost').click();
+  await expect(page.getByText('Feedback requests')).toBeVisible();
+  await expectAccessible(page);
+
   await page.getByRole('link', { name: 'Settings' }).click();
   await expectAccessible(page);
   await page.getByLabel(/to confirm/).fill(email);
