@@ -27,15 +27,16 @@ overrides:
 
 catalog:
   '@opentelemetry/api': ^1.10.0
-  '@tanstack/react-query': ^5.108.0
+  '@tanstack/react-query': ^5.109.0
   '@types/node': ^24.0.0
   '@types/react': ~19.3.0
   '@types/react-dom': ~19.3.0
-  better-auth: 1.7.31
+  better-auth: 1.7.32
   drizzle-orm: ^0.45.4
   eslint: ^10.17.0
   pg: ^8.23.0
   prettier: ^3.10.0
+  # Must match the React version Expo SDK 58's React Native build expects exactly.
   react: 19.3.0
   react-dom: 19.3.0
   typescript: ~6.0.3

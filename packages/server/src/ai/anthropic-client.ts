@@ -61,7 +61,9 @@ export class AnthropicLlmClient implements LlmClient {
       model: message.model,
       text: message.content.map((block) => (block.type === 'text' ? block.text : '')).join(''),
       outcome: outcomeOf(message.stop_reason),
-      refusalCategory: message.stop_details?.category ?? null,
+      // stop_details is a union from SDK 1.25; only a refusal carries a category.
+      refusalCategory:
+        message.stop_details?.type === 'refusal' ? message.stop_details.category : null,
       usage: toUsage(message.usage),
       costMicroUsd: totalCost(message),
       simulated: false,

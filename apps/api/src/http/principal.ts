@@ -1,4 +1,4 @@
-import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
+import { createParamDecorator, SetMetadata } from '@nestjs/common';
 import { AppError, type Owner } from '@sanvad/server';
 import type { FastifyRequest } from 'fastify';
 
@@ -23,10 +23,8 @@ export const REQUIRED_ROLE = 'sanvad:role';
 export const Public = () => SetMetadata(PUBLIC_ROUTE, true);
 export const RequireRole = (role: Principal['role']) => SetMetadata(REQUIRED_ROLE, role);
 
-export const CurrentPrincipal = createParamDecorator(
-  (_data: unknown, context: ExecutionContext): Principal => {
-    const { principal } = context.switchToHttp().getRequest<FastifyRequest>();
-    if (!principal) throw new AppError('UNAUTHENTICATED', 'Please sign in.');
-    return principal;
-  },
-);
+export const CurrentPrincipal = createParamDecorator((_data: unknown, context): Principal => {
+  const { principal } = context.switchToHttp().getRequest<FastifyRequest>();
+  if (!principal) throw new AppError('UNAUTHENTICATED', 'Please sign in.');
+  return principal;
+});

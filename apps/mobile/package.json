@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/expo": "1.7.31",
+    "@better-auth/expo": "1.7.32",
     "@expo/metro-runtime": "~58.0.19",
     "@expo/ui": "~58.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -49,7 +49,7 @@
     "@sanvad/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "babel-preset-expo": "~58.0.0",
+    "babel-preset-expo": "~58.0.32",
     "eslint": "catalog:",
     "tailwindcss": "^3.4.19",
     "typescript": "catalog:"
