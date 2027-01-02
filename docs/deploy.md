@@ -2,32 +2,31 @@
 
 Sanvad runs in four places. The web app, API, worker and mobile app deploy from this repository when `main` changes.
 
-| Part           | Where                          | Config in this repo    |
-| -------------- | ------------------------------ | ---------------------- |
-| Web (Next.js)  | Vercel                         | `apps/web/vercel.json` |
-| API and worker | Render, Singapore              | `render.yaml`          |
-| Postgres       | Neon via Vercel, AWS Singapore | `DATABASE_URL` secret  |
-| Redis          | Render, private network        | `render.yaml`          |
-| Mobile (Expo)  | EAS Build and Submit           | `apps/mobile/eas.json` |
+| Part           | Where                   | Config in this repo    |
+| -------------- | ----------------------- | ---------------------- |
+| Web (Next.js)  | Vercel                  | `apps/web/vercel.json` |
+| API and worker | Render, Singapore       | `render.yaml`          |
+| Postgres       | Neon, AWS Singapore     | `DATABASE_URL` secret  |
+| Redis          | Render, private network | `render.yaml`          |
+| Mobile (Expo)  | EAS Build and Submit    | `apps/mobile/eas.json` |
 
-The API and worker run all the time and keep jobs in Redis, which Vercel's functions aren't built for. Render runs both from the same Dockerfile, runs migrations before each deploy, and keeps Redis off the public internet. Postgres is a Neon database made from your Vercel account, in the same region as Render so queries stay fast. Singapore is the closest region to India for both.
+The API and worker run all the time and keep jobs in Redis, which Vercel's functions aren't built for. Render runs both from the same Dockerfile, runs migrations before each deploy, and keeps Redis off the public internet. Postgres is a Neon database, in the same region as Render so queries stay fast. Singapore is the closest region to India for both.
 
 ## What you need first
 
 1. **A domain**, such as `sanvad.in`. This one isn't optional. Sign-in cookies are set by the API and must reach it from the website, which only works when both sit under one parent domain: the site on `sanvad.in` (or `www.`), the API on `api.sanvad.in`. A `vercel.app` site can't sign in to an `onrender.com` API.
 2. **An email service with SMTP**, such as Resend, Postmark or Amazon SES, set up to send from your domain. Sign-in is by emailed code, and the API won't start in production without it.
 3. **An Anthropic API key** from the Claude Console. Production always uses real feedback: the API refuses to start with simulated feedback.
-4. **Accounts:** Vercel (with the Neon integration), Render and Expo, each signed in with GitHub so they can read this repository. Apple Developer and Google Play Console accounts only when you publish the mobile app.
+4. **Accounts:** Neon, plus Vercel, Render and Expo, each signed in with GitHub so they can read this repository. Apple Developer and Google Play Console accounts only when you publish the mobile app.
 
-Vercel's free Hobby plan is for non-commercial use, so a paid launch needs Vercel Pro. Neon's free plan covers 1 GB of storage per project; Neon shows paid plans in Vercel if you outgrow it. Render's API, worker and Redis are paid plans; Render shows the monthly total before you create them.
+Vercel's free Hobby plan is for non-commercial use, so a paid launch needs Vercel Pro. Neon's free plan covers 1 GB of storage per project; Neon offers paid plans if you outgrow it. Render's API, worker and Redis are paid plans; Render shows the monthly total before you create them.
 
 ## Order
 
 ### 1. Neon: Postgres
 
-1. In Vercel, open **Storage > Create Database**, pick **Neon**, then the **Free** plan.
-2. Pick the region **AWS Asia Pacific (Singapore)**, name it `sanvad`, and create it. It doesn't need to be connected to the web project, which never talks to the database.
-3. Open the database's **Connect** page (or **Open in Neon**) and copy the **direct** connection string: the host without `-pooler`, ending in `?sslmode=require`. The API sets a statement timeout when it connects, which Neon's pooled address may refuse, and migrations are safest on a direct connection.
+1. Create a Neon project named `sanvad` on the **Free** plan, in the region **AWS Asia Pacific (Singapore)**, either in the Neon console or from Vercel's **Storage > Create Database > Neon**. It doesn't need to be connected to the Vercel web project, which never talks to the database.
+2. Open the project's **Connect** dialog and copy the **direct** connection string: the host without `-pooler`, ending in `?sslmode=require`. The API sets a statement timeout when it connects, which Neon's pooled address may refuse, and migrations are safest on a direct connection.
 
 Keep the string somewhere safe for the next step. It's a password: it never goes in this repository.
 
@@ -80,7 +79,7 @@ Pushes to other branches get preview sites. They can show the marketing pages, b
 
 ### 4. Make yourself admin
 
-In Neon, open the `sanvad` database's **SQL Editor** (from Vercel: **Storage > sanvad > Open in Neon**), and run:
+In the Neon console, open the `sanvad` project's **SQL Editor** and run:
 
 ```sql
 update users set role = 'admin' where email = 'you@example.com';

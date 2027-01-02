@@ -1,8 +1,8 @@
 # Render Blueprint for the API, the worker and Redis (Key Value).
 # Create it once in Render: New > Blueprint, pick this repository. See docs/deploy.md.
 # The web app is on Vercel (apps/web/vercel.json); the mobile app ships through EAS.
-# Postgres is on Neon, made from Vercel's Storage tab in AWS Singapore; Render only
-# gets its connection string, as the secret DATABASE_URL.
+# Postgres is on Neon in AWS Singapore; Render only gets its connection string,
+# as the secret DATABASE_URL.
 #
 # Everything here runs in Singapore, Render's closest region to India. Redis is on
 # Render's private network and accepts no outside connections.
