@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   resumeProfileRequest,
+  resumeTailoringRequest,
   rolePlanRequest,
+  toTailoredResume,
   type RolePlan,
   type StructuredRequest,
 } from '@sanvad/ai';
@@ -10,6 +12,7 @@ import type {
   CreateTargetRole,
   ProfileDraft,
   Resume,
+  TailoredResume,
   TargetRole,
 } from '@sanvad/contracts';
 import { INPUT_LIMITS, planWeeks, PREPARATION_LIMITS } from '@sanvad/domain';
@@ -23,9 +26,9 @@ const MAX_ROUNDS = 5;
 const MAX_YEARS = 50;
 
 /**
- * Reads resumes and plans for roles. Neither uses credits, because a credit buys
- * an evaluated answer; the AI rate limit, the daily spend ceiling and the caps
- * on saved resumes and roles bound the cost instead.
+ * Reads and tailors resumes, and plans for roles. None of it uses credits, because
+ * a credit buys an evaluated answer; the AI rate limit, the daily spend ceiling and
+ * the caps on what can be saved bound the cost instead.
  */
 @Injectable()
 export class PreparationService {
@@ -72,6 +75,40 @@ export class PreparationService {
       education: clip(output.education, INPUT_LIMITS.educationMaxChars),
       simulated,
     };
+  }
+
+  /** Writes a version of a resume for one role. Claims the original doesn't make are flagged. */
+  async tailorResume(owner: Owner, roleId: string, resumeId: string): Promise<TailoredResume> {
+    await this.assertConsent(owner);
+    const [role, resume, count] = await Promise.all([
+      this.repository.role(owner.userId, roleId),
+      this.repository.resume(owner.userId, resumeId),
+      this.repository.countTailored(owner.userId, roleId),
+    ]);
+    if (!role) throw roleNotFound();
+    if (!resume) throw new AppError('NOT_FOUND', 'That resume was not found.');
+    if (count >= PREPARATION_LIMITS.maxTailoredPerRole) {
+      throw new AppError(
+        'VALIDATION_FAILED',
+        `You can keep ${PREPARATION_LIMITS.maxTailoredPerRole} versions for a role. Delete one to make another.`,
+      );
+    }
+    const { output, simulated } = await this.ask(
+      resumeTailoringRequest(resume.text, role),
+      owner,
+      resume.id,
+    );
+    const content = toTailoredResume(output, resume.text, role);
+    if (content.text.length < PREPARATION_LIMITS.resumeMinChars) {
+      throw new AppError('AI_UNAVAILABLE', 'We could not tailor your resume. Please try again.');
+    }
+    const saved = await this.repository.addTailored(
+      owner,
+      { id: role.id, title: role.title },
+      { ...content, basedOn: resume.title, simulated },
+    );
+    if (!saved) throw roleNotFound();
+    return saved;
   }
 
   async addRole(owner: Owner, input: CreateTargetRole): Promise<TargetRole> {
@@ -126,6 +163,8 @@ export class PreparationService {
     return this.ai.run(request, ticket, subjectId ? { subjectId } : {});
   }
 }
+
+const roleNotFound = () => new AppError('NOT_FOUND', 'That role was not found.');
 
 const clip = (text: string, maxChars: number): string => text.trim().slice(0, maxChars).trim();
 

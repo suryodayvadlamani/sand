@@ -16,6 +16,7 @@ export const queryKeys = {
   attempts: ['attempts'],
   attempt: (id: string) => ['attempt', id],
   resumes: ['resumes'],
+  tailoredResumes: ['tailored-resumes'],
   roles: ['roles'],
   role: (id: string) => ['roles', id],
   interviews: ['interviews'],

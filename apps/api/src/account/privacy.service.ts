@@ -27,13 +27,14 @@ export class PrivacyService {
   ) {}
 
   async export({ userId, name, email, createdAt }: Principal): Promise<DataExport> {
-    const [profile, consents, attempts, resumes, targetRoles, interviews, ledger] =
+    const [profile, consents, attempts, resumes, targetRoles, tailoredResumes, interviews, ledger] =
       await Promise.all([
         this.profiles.find(userId),
         this.profiles.consentHistory(userId),
         this.practice.allAttempts(userId),
         this.preparation.resumes(userId),
         this.preparation.roles(userId),
+        this.preparation.tailoredResumes(userId),
         this.interviews.all(userId),
         this.credits.recentEntries(userId, ALL_ENTRIES),
       ]);
@@ -46,6 +47,7 @@ export class PrivacyService {
       attempts,
       resumes,
       targetRoles,
+      tailoredResumes,
       interviews,
       creditLedger: ledger.map(toLedgerEntry),
     };

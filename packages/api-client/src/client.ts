@@ -19,6 +19,8 @@ import {
   questionSchema,
   resumeListSchema,
   resumeSchema,
+  tailoredResumeListSchema,
+  tailoredResumeSchema,
   targetRoleListSchema,
   targetRoleSchema,
   type AiUserUsageQuery,
@@ -120,6 +122,13 @@ export function createApiClient(options: ApiClientOptions) {
     },
     draftProfile: (resumeId: string) =>
       call(profileDraftSchema, 'POST', `/v1/resumes/${resumeId}/profile-draft`),
+    tailoredResumes: async () =>
+      (await call(tailoredResumeListSchema, 'GET', '/v1/tailored-resumes')).items,
+    tailorResume: (roleId: string, resumeId: string) =>
+      call(tailoredResumeSchema, 'POST', `/v1/roles/${roleId}/tailored-resumes`, { resumeId }),
+    deleteTailoredResume: async (id: string): Promise<void> => {
+      await send('DELETE', `/v1/tailored-resumes/${id}`);
+    },
     roles: async () => (await call(targetRoleListSchema, 'GET', '/v1/roles')).items,
     role: (id: string) => call(targetRoleSchema, 'GET', `/v1/roles/${id}`),
     addRole: (input: CreateTargetRole) => call(targetRoleSchema, 'POST', '/v1/roles', input),

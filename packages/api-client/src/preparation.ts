@@ -32,6 +32,30 @@ export function useDraftProfile() {
   return useMutation({ mutationFn: (resumeId: string) => client.draftProfile(resumeId) });
 }
 
+/** Resumes written for a role, newest first. */
+export function useTailoredResumes() {
+  const { client } = useApi();
+  return useQuery({ queryKey: queryKeys.tailoredResumes, queryFn: client.tailoredResumes });
+}
+
+export function useTailorResume(roleId: string) {
+  const { client } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (resumeId: string) => client.tailorResume(roleId, resumeId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tailoredResumes }),
+  });
+}
+
+export function useDeleteTailoredResume() {
+  const { client } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => client.deleteTailoredResume(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tailoredResumes }),
+  });
+}
+
 export function useRoles() {
   const { client } = useApi();
   return useQuery({ queryKey: queryKeys.roles, queryFn: client.roles });
@@ -61,8 +85,13 @@ export function useDeleteRole() {
     mutationFn: (id: string) => client.deleteRole(id),
     onSuccess: (_result, id) => {
       queryClient.removeQueries({ queryKey: queryKeys.role(id) });
-      // The role's interviews go with it, and may have been holding credits.
-      for (const queryKey of [queryKeys.interviews, queryKeys.me, queryKeys.credits]) {
+      // Its tailored resumes and interviews go with it, and those may have been holding credits.
+      for (const queryKey of [
+        queryKeys.tailoredResumes,
+        queryKeys.interviews,
+        queryKeys.me,
+        queryKeys.credits,
+      ]) {
         void queryClient.invalidateQueries({ queryKey });
       }
       return queryClient.invalidateQueries({ queryKey: queryKeys.roles, exact: true });

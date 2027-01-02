@@ -32,10 +32,13 @@ import {
 } from './practice.js';
 import {
   createResumeSchema,
+  createTailoredResumeSchema,
   createTargetRoleSchema,
   profileDraftSchema,
   resumeListSchema,
   resumeSchema,
+  tailoredResumeListSchema,
+  tailoredResumeSchema,
   targetRoleListSchema,
   targetRoleSchema,
   updatePlanTaskSchema,
@@ -158,7 +161,7 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           responses: ok(targetRoleSchema),
         },
         delete: {
-          summary: 'Delete a role and its interviews',
+          summary: 'Delete a role with its plan, interviews and tailored resumes',
           requestParams: idPath,
           responses: noContent,
         },
@@ -168,6 +171,27 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           summary: 'Mark a plan task done or not done',
           requestParams: { path: z.object({ id: z.uuid(), taskId: z.uuid() }) },
           requestBody: body(updatePlanTaskSchema),
+          responses: noContent,
+        },
+      },
+      '/v1/roles/{id}/tailored-resumes': {
+        post: {
+          summary: 'Write a version of a resume for this role, from what the resume says',
+          requestParams: idPath,
+          requestBody: body(createTailoredResumeSchema),
+          responses: ok(tailoredResumeSchema),
+        },
+      },
+      '/v1/tailored-resumes': {
+        get: {
+          summary: 'Tailored resumes for every role, newest first',
+          responses: ok(tailoredResumeListSchema),
+        },
+      },
+      '/v1/tailored-resumes/{id}': {
+        delete: {
+          summary: 'Delete a tailored resume',
+          requestParams: idPath,
           responses: noContent,
         },
       },

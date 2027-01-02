@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { onboard, signUp } from './sign-in';
 
 const ANSWER =
@@ -285,10 +286,25 @@ test('a resume fills the profile, and a job description becomes a prep plan', as
   await page.reload();
   await expect(page.getByText('1 of 12 done')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Tailor my resume' }).click();
+  const version = page.getByRole('article', { name: /^Version from/ });
+  await expect(version.getByText('This is a simulated version')).toBeVisible();
+  await expect(version.getByText('Based on Asha resume')).toBeVisible();
+  await expect(version.getByText('Asked for, but not in your resume')).toBeVisible();
+  await expectAccessible(page);
+  const downloading = page.waitForEvent('download');
+  await version.getByRole('button', { name: 'Download as text' }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe('Resume for Senior product manager.txt');
+  expect(await readFile(await file.path(), 'utf8')).toContain('Product manager with 8 years');
+
   await page.getByRole('link', { name: 'Resumes' }).click();
   await expect(page.getByRole('heading', { name: 'Asha resume' })).toBeVisible();
   await page.getByRole('button', { name: 'View text' }).click();
   await expect(page.getByText('Product manager with 8 years')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tailored to a role' })).toBeVisible();
+  await version.getByRole('button', { name: 'View' }).click();
+  await expect(version.getByRole('button', { name: 'Copy text' })).toBeVisible();
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });
