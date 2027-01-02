@@ -1,4 +1,4 @@
-import { AI_TASKS, CALL_TYPES } from '@sanvad/ai';
+import { AI_TASKS, CALL_TYPES, worstCaseCostMicroUsd } from '@sanvad/ai';
 import { partialFeedbackSchema } from '@sanvad/contracts';
 import { Writable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
@@ -9,6 +9,15 @@ import { createLogger } from './logging/logger.js';
 const env = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
+};
+
+const anthropic = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'claude-key' };
+const gemini = {
+  AI_PROVIDER: 'gemini',
+  AI_MODEL: 'gemini-3.5-flash-lite',
+  AI_API_KEY: 'gemini-key',
+  AI_INPUT_PRICE_USD: '0',
+  AI_OUTPUT_PRICE_USD: '0',
 };
 
 describe('configuration', () => {
@@ -41,8 +50,37 @@ describe('configuration', () => {
       }).ai.models.practice_feedback,
     ).toEqual({ model: 'claude-haiku-5-5', effort: 'medium', maxOutputTokens: 4_000 });
   });
+  it('uses one model and key for every task with another provider', () => {
+    const { ai } = loadBaseConfig({ ...env, ...gemini, ANTHROPIC_API_KEY: 'claude-key' });
+    expect(ai.apiKey).toBe('gemini-key');
+    expect(ai.baseUrl).toContain('generativelanguage.googleapis.com');
+    for (const settings of Object.values(ai.models)) {
+      expect(settings.model).toBe('gemini-3.5-flash-lite');
+      expect(settings.maxOutputTokens).toBeGreaterThanOrEqual(8_000);
+      expect(worstCaseCostMicroUsd(settings, 10_000)).toBe(0);
+    }
+  });
+  it('reaches any other provider at its own address', () => {
+    const baseUrl = 'http://localhost:11434/v1';
+    const custom = { ...gemini, AI_PROVIDER: 'custom', AI_BASE_URL: baseUrl };
+    expect(loadBaseConfig({ ...env, ...custom }).ai).toMatchObject({ provider: 'custom', baseUrl });
+  });
   it.each([
-    ['an unknown model', { AI_PRACTICE_FEEDBACK_MODEL: 'gpt-x' }, /AI_PRACTICE_FEEDBACK_MODEL/],
+    [
+      'a model Anthropic does not have',
+      { ...anthropic, AI_PRACTICE_FEEDBACK_MODEL: 'gpt-x' },
+      /AI_PRACTICE_FEEDBACK_MODEL/,
+    ],
+    ['another provider without a key', { ...gemini, AI_API_KEY: '' }, /AI_API_KEY/],
+    ['another provider without a model', { ...gemini, AI_MODEL: '' }, /AI_MODEL/],
+    ['another provider in production', { ...gemini, NODE_ENV: 'production' }, /AI_PROVIDER/],
+    ['a custom provider without an address', { ...gemini, AI_PROVIDER: 'custom' }, /AI_BASE_URL/],
+    [
+      'an address for a provider that has its own',
+      { ...gemini, AI_BASE_URL: 'https://example.com/v1' },
+      /AI_BASE_URL/,
+    ],
+    ['one price without the other', { ...gemini, AI_OUTPUT_PRICE_USD: '' }, /AI_INPUT_PRICE_USD/],
     [
       'an output cap above the limit',
       { AI_PRACTICE_FEEDBACK_MAX_OUTPUT_TOKENS: '500000' },

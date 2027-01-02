@@ -10,14 +10,14 @@ const SERVER_ONLY = [
   '@sanvad/server',
   '@sanvad/server/*',
 ];
-const ANTHROPIC = ['@anthropic-ai/sdk', '@anthropic-ai/sdk/*'];
+const MODEL_SDKS = ['@anthropic-ai/sdk', '@anthropic-ai/sdk/*', 'openai', 'openai/*'];
 
 const restrict = (...groups) => ({
   '@typescript-eslint/no-restricted-imports': ['error', { patterns: groups }],
 });
-const anthropicRule = {
-  group: ANTHROPIC,
-  message: 'Only the AI module (packages/server/src/ai) may call the Anthropic SDK.',
+const modelSdkRule = {
+  group: MODEL_SDKS,
+  message: 'Only the AI module (packages/server/src/ai) may import a model provider’s SDK.',
 };
 const serverOnlyRule = {
   group: SERVER_ONLY,
@@ -44,7 +44,7 @@ export default tseslint.config(
     extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
-      ...restrict(anthropicRule),
+      ...restrict(modelSdkRule),
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/consistent-type-definitions': 'off',
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
@@ -69,7 +69,7 @@ export default tseslint.config(
       'apps/{web,mobile}/**/*.{ts,tsx}',
       'packages/{contracts,domain,theme,api-client}/**/*.{ts,tsx}',
     ],
-    rules: restrict(anthropicRule, serverOnlyRule),
+    rules: restrict(modelSdkRule, serverOnlyRule),
   },
   {
     files: ['**/*.tsx', 'packages/api-client/**/*.ts'],

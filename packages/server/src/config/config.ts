@@ -7,6 +7,7 @@ import {
   modelEnvNames,
   type CallType,
   type ModelSettings,
+  type Price,
 } from '@sanvad/ai';
 import { z } from 'zod';
 
@@ -18,7 +19,7 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 const positiveInt = (fallback: number) => z.coerce.number().int().positive().default(fallback);
 /** Per call type overrides. Empty means the task's default in packages/ai/src/ai-tasks.ts. */
-const modelVar = optional(z.enum(MODEL_IDS));
+const modelVar = optional(z.string().min(1));
 const effortVar = optional(z.enum(EFFORT_LEVELS));
 const outputCapVar = optional(z.coerce.number().int().positive().max(MAX_OUTPUT_TOKENS_LIMIT));
 type EnvNames = ReturnType<typeof modelEnvNames>;
@@ -36,6 +37,24 @@ const modelEnvShape = Object.fromEntries(
   }),
 ) as ModelEnvShape;
 
+/** Dollars per million tokens. Zero is allowed, for free tiers and local models. */
+const priceVar = optional(z.coerce.number().nonnegative());
+
+/** Providers reached through the OpenAI chat completions format. `custom` names its own address. */
+const BASE_URLS = {
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+  openai: 'https://api.openai.com/v1',
+} as const;
+const AI_PROVIDERS = ['simulated', 'anthropic', 'gemini', 'openai', 'custom'] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
+/** The one the privacy notice and the consent text name. Change those before adding another. */
+const PRODUCTION_PROVIDER: AiProvider = 'anthropic';
+/**
+ * The caps in ai-tasks.ts are set for Claude. Other models can spend more of the
+ * cap on thinking, which would cut answers short, so they get at least this much.
+ */
+const MIN_OUTPUT_TOKENS_ELSEWHERE = 8_000;
+
 const usd = (fallback: number) =>
   z.coerce
     .number()
@@ -48,7 +67,12 @@ export const baseEnvSchema = z.object({
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'silent']).default('info'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
-  AI_PROVIDER: z.enum(['anthropic', 'simulated']).default('simulated'),
+  AI_PROVIDER: z.enum(AI_PROVIDERS).default('simulated'),
+  AI_MODEL: modelVar,
+  AI_API_KEY: optional(z.string().min(1)),
+  AI_BASE_URL: optional(z.url({ protocol: /^https?$/ })),
+  AI_INPUT_PRICE_USD: priceVar,
+  AI_OUTPUT_PRICE_USD: priceVar,
   ANTHROPIC_API_KEY: optional(z.string().min(1)),
   AI_USER_DAILY_LIMIT_USD: usd(1),
   AI_GLOBAL_DAILY_LIMIT_USD: usd(20),
@@ -61,11 +85,39 @@ type BaseEnv = z.infer<typeof baseEnvSchema>;
 export function checkBaseEnv(env: BaseEnv, ctx: z.RefinementCtx): void {
   const fail = (path: string, message: string) =>
     ctx.addIssue({ code: 'custom', path: [path], message });
-  if (env.NODE_ENV === 'production' && env.AI_PROVIDER === 'simulated') {
-    fail('AI_PROVIDER', 'Simulated feedback must never reach production');
+  const provider = env.AI_PROVIDER;
+  if (env.NODE_ENV === 'production' && provider !== PRODUCTION_PROVIDER) {
+    fail(
+      'AI_PROVIDER',
+      provider === 'simulated'
+        ? 'Simulated feedback must never reach production'
+        : `Only ${PRODUCTION_PROVIDER} is allowed in production, because the privacy notice and consent text name it`,
+    );
   }
-  if (env.AI_PROVIDER === 'anthropic' && !env.ANTHROPIC_API_KEY) {
-    fail('ANTHROPIC_API_KEY', 'Required when AI_PROVIDER is anthropic');
+  if ((env.AI_INPUT_PRICE_USD === undefined) !== (env.AI_OUTPUT_PRICE_USD === undefined)) {
+    fail('AI_INPUT_PRICE_USD', 'Set AI_INPUT_PRICE_USD and AI_OUTPUT_PRICE_USD together');
+  }
+  if (provider === 'simulated') return;
+  if (provider === 'anthropic') {
+    if (!env.ANTHROPIC_API_KEY && !env.AI_API_KEY) {
+      fail('ANTHROPIC_API_KEY', 'This or AI_API_KEY is required when AI_PROVIDER is anthropic');
+    }
+    const modelVars = ['AI_MODEL', ...CALL_TYPES.map((type) => modelEnvNames(type).model)] as const;
+    for (const name of modelVars) {
+      if (env[name] && !(MODEL_IDS as readonly string[]).includes(env[name])) {
+        fail(name, `With AI_PROVIDER=anthropic, use one of ${MODEL_IDS.join(', ')}`);
+      }
+    }
+  } else {
+    if (!env.AI_API_KEY) fail('AI_API_KEY', `Required when AI_PROVIDER is ${provider}`);
+    if (!env.AI_MODEL) fail('AI_MODEL', `Required when AI_PROVIDER is ${provider}`);
+  }
+  if (provider === 'custom' && !env.AI_BASE_URL) {
+    fail('AI_BASE_URL', 'Required when AI_PROVIDER is custom');
+  }
+  // Ignoring it could send one provider's key to another provider's address.
+  if (provider !== 'custom' && env.AI_BASE_URL) {
+    fail('AI_BASE_URL', 'Only used when AI_PROVIDER is custom');
   }
 }
 
@@ -75,8 +127,10 @@ export type BaseConfig = {
   databaseUrl: string;
   redisUrl: string;
   ai: {
-    provider: 'anthropic' | 'simulated';
+    provider: AiProvider;
     apiKey: string | undefined;
+    /** Where providers other than Anthropic are reached. */
+    baseUrl: string | undefined;
     userDailyLimitMicroUsd: number;
     globalDailyLimitMicroUsd: number;
     callsPerMinute: number;
@@ -84,15 +138,38 @@ export type BaseConfig = {
   };
 };
 
+/** A flat price for the configured model. Cached input counts as ordinary input. */
+function priceFrom({ AI_INPUT_PRICE_USD: input, AI_OUTPUT_PRICE_USD: output }: BaseEnv) {
+  if (input === undefined || output === undefined) return {};
+  const price: Price = { input, cacheRead: input, cacheWrite: input, output };
+  return { price };
+}
+
 /** The task's entry in packages/ai/src/ai-tasks.ts, with any environment override on top. */
 function modelSettingsFor(env: BaseEnv, callType: CallType): ModelSettings {
   const defaults: ModelSettings = AI_TASKS[callType].model;
   const names = modelEnvNames(callType);
+  const tunedForClaude = env.AI_PROVIDER === 'anthropic' || env.AI_PROVIDER === 'simulated';
+  const outputCap = tunedForClaude
+    ? defaults.maxOutputTokens
+    : Math.max(defaults.maxOutputTokens, MIN_OUTPUT_TOKENS_ELSEWHERE);
   return {
-    model: env[names.model] ?? defaults.model,
+    model: env[names.model] ?? env.AI_MODEL ?? defaults.model,
     effort: env[names.effort] ?? defaults.effort,
-    maxOutputTokens: env[names.maxOutputTokens] ?? defaults.maxOutputTokens,
+    maxOutputTokens: env[names.maxOutputTokens] ?? outputCap,
+    ...priceFrom(env),
   };
+}
+
+/** ANTHROPIC_API_KEY is only ever read for Anthropic, so it can't be sent anywhere else. */
+function connectionFrom(env: BaseEnv): Pick<BaseConfig['ai'], 'provider' | 'apiKey' | 'baseUrl'> {
+  const provider = env.AI_PROVIDER;
+  if (provider === 'simulated') return { provider, apiKey: undefined, baseUrl: undefined };
+  if (provider === 'anthropic') {
+    return { provider, apiKey: env.ANTHROPIC_API_KEY ?? env.AI_API_KEY, baseUrl: undefined };
+  }
+  const baseUrl = provider === 'custom' ? env.AI_BASE_URL : BASE_URLS[provider];
+  return { provider, apiKey: env.AI_API_KEY, baseUrl };
 }
 
 export function toBaseConfig(env: BaseEnv): BaseConfig {
@@ -102,8 +179,7 @@ export function toBaseConfig(env: BaseEnv): BaseConfig {
     databaseUrl: env.DATABASE_URL,
     redisUrl: env.REDIS_URL,
     ai: {
-      provider: env.AI_PROVIDER,
-      apiKey: env.ANTHROPIC_API_KEY,
+      ...connectionFrom(env),
       userDailyLimitMicroUsd: env.AI_USER_DAILY_LIMIT_USD,
       globalDailyLimitMicroUsd: env.AI_GLOBAL_DAILY_LIMIT_USD,
       callsPerMinute: env.AI_EVALUATIONS_PER_MINUTE,

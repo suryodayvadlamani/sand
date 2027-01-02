@@ -10,7 +10,6 @@ import {
   summarize,
   worstCaseCostMicroUsd,
   type EvaluationCase,
-  type ModelId,
   type ModelReport,
   type ScoredCase,
 } from '@sanvad/ai';
@@ -28,7 +27,12 @@ const config = loadBaseConfig(process.env);
  * The task's settings from packages/ai/src/ai-tasks.ts, with any AI_PRACTICE_FEEDBACK_*
  * override applied, so each model is compared at the effort and cap that run in production.
  */
-const settingsFor = (model: ModelId) => ({ ...config.ai.models.practice_feedback, model });
+const settingsFor = (model: string) => ({ ...config.ai.models.practice_feedback, model });
+/** Claude's models are compared with each other. Any other provider is scored on its one model. */
+const models: readonly string[] =
+  config.ai.provider === 'anthropic' || config.ai.provider === 'simulated'
+    ? MODEL_IDS
+    : [config.ai.models.practice_feedback.model];
 const toRequest = ({ question, answer, profile }: EvaluationCase) =>
   practiceFeedbackRequest({ question, answer, profile });
 const print = (line: string) => process.stdout.write(`${line}\n`);
@@ -36,7 +40,7 @@ const usd = (microUsd: number) => `$${(microUsd / 1_000_000).toFixed(4)}`;
 
 async function scoreCase(
   client: LlmClient,
-  model: ModelId,
+  model: string,
   item: EvaluationCase,
 ): Promise<ScoredCase> {
   const request = toRequest(item);
@@ -58,7 +62,7 @@ async function scoreCase(
 
 async function evaluateModel(
   client: LlmClient,
-  model: ModelId,
+  model: string,
   cases: EvaluationCase[],
 ): Promise<ModelReport> {
   const scored: ScoredCase[] = [];
@@ -83,22 +87,25 @@ const { values } = parseArgs({
 const path = values.set ? resolve(process.env.INIT_CWD ?? process.cwd(), values.set) : DEFAULT_SET;
 const { source, cases } = evaluationSetSchema.parse(JSON.parse(await readFile(path, 'utf8')));
 
-const ceiling = MODEL_IDS.flatMap((model) =>
-  cases.map((item) => {
-    const request = toRequest(item);
-    const chars = request.instructions.length + request.stableContext.length + request.input.length;
-    return worstCaseCostMicroUsd(settingsFor(model), chars);
-  }),
-).reduce((sum, cost) => sum + cost, 0);
+const ceiling = models
+  .flatMap((model) =>
+    cases.map((item) => {
+      const request = toRequest(item);
+      const chars =
+        request.instructions.length + request.stableContext.length + request.input.length;
+      return worstCaseCostMicroUsd(settingsFor(model), chars);
+    }),
+  )
+  .reduce((sum, cost) => sum + cost, 0);
 
-print(`${cases.length} answers x ${MODEL_IDS.length} models, provider ${config.ai.provider}`);
-if (config.ai.provider === 'anthropic' && !values['confirm-spend']) {
+print(`${cases.length} answers x ${models.length} models, provider ${config.ai.provider}`);
+if (config.ai.provider !== 'simulated' && !values['confirm-spend']) {
   print(`This will cost at most ${usd(ceiling)}. Run again with --confirm-spend to go ahead.`);
   process.exit(0);
 }
 const client = createLlmClient(config);
 const reports: ModelReport[] = [];
-for (const model of MODEL_IDS) reports.push(await evaluateModel(client, model, cases));
+for (const model of models) reports.push(await evaluateModel(client, model, cases));
 console.table(
   reports.map((report) => ({
     model: report.model,
