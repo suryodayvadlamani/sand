@@ -104,8 +104,14 @@ describe('tailoring a resume', () => {
     expect(contacts).toHaveLength(3);
     expect(restoreContactDetails(text, contacts)).toEqual({ text: resume, missing: [] });
   });
+  it('keeps a link and an email that touch each other whole', () => {
+    const header = 'github.com/asha|asha@example.com|+919876543210 Pune';
+    const { text, contacts } = hideContactDetails(header);
+    expect(text).not.toMatch(/asha|98765/);
+    expect(restoreContactDetails(text, contacts)).toEqual({ text: header, missing: [] });
+  });
   it('says which details were left out, and drops markers it never made', () => {
-    expect(restoreContactDetails('[contact 2] [contact 9]', ['a@b.co', '$& 1'])).toEqual({
+    expect(restoreContactDetails('[contact-2] [contact-9]', ['a@b.co', '$& 1'])).toEqual({
       text: '$& 1 ',
       missing: ['a@b.co'],
     });

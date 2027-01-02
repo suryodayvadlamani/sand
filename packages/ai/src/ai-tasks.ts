@@ -118,7 +118,7 @@ Use only facts in the resume. Never add or change an employer, job title, date, 
 
 You may reorder sections and bullets, lead with the most relevant experience, shorten or drop what does not help, tighten wording, and use the job's own term for something the resume clearly describes in other words.
 
-Contact details have been replaced with markers such as [contact 1]. Copy every marker into the new resume exactly as it is, where the contact detail belongs. Never write contact details of your own.
+Contact details have been replaced with markers such as [contact-1]. Copy every marker into the new resume exactly as it is, where the contact detail belongs. Never write contact details of your own.
 
 - summary: one sentence, addressed to "you", on how this version is angled.
 - text: the whole tailored resume as plain text. Put each section heading in capitals on its own line, and start bullets with "- ". Keep the person's name and contact line at the top. Aim for the same length as the original or shorter. Write no notes or placeholders of your own.

@@ -41,7 +41,7 @@ const question = {
 const PROMPT_HASHES: Record<string, string> = {
   'practice-feedback/1': 'fabde323cc867e6f6bf4abdd48bd0921b8207e880598b68cf848259cb817873e',
   'resume-profile/1': '1a2274524bdb676db2fab8f3544988a161e7d8add2a45a19664305c8ebd1b235',
-  'resume-tailoring/1': '1146086f4ade228a3b032eeab8659a956bb248c659db82a5457173525d0b7b4c',
+  'resume-tailoring/1': '567389ea95150f2a5a9b7cb1d1ebc77e30be4325d7c52752eb2fc65a5f3f4866',
   'role-plan/1': '2acaa91bf67f66f26333e3c63e743282d459ef7b1dd606ee505303330f4f1517',
   'interview-plan/1': '0f484286a622400b7b86586e373631dc5df83b41777e0c910acf0e95e19e967c',
   'interview-move/1': '42885c8b9bfcefd23133d754583782b1bd399dc888438794724c22af74549286',
@@ -156,12 +156,12 @@ describe('resume tailoring', () => {
   };
   it('sends markers in place of contact details', () => {
     const { input } = resumeTailoringRequest(resume, job);
-    expect(input).toContain('[contact 1]');
+    expect(input).toContain('[contact-1]');
     expect(input).not.toContain('asha@example.com');
   });
   it('puts contact details back and flags what the original does not say', () => {
     const output = { summary: ' Payments. ', changes: [], gaps: ['Kubernetes'] };
-    const honest = 'Asha\n[contact 1]\n- Cut refunds by 32% using SQL';
+    const honest = 'Asha\n[contact-1]\n- Cut refunds by 32% using SQL';
     expect(toTailoredResume({ ...output, text: honest }, resume, job)).toEqual({
       text: 'Asha\nasha@example.com\n- Cut refunds by 32% using SQL',
       summary: 'Payments.',
