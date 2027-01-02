@@ -1,4 +1,5 @@
 import type {
+  CoachingPlan,
   CallType,
   InterviewMove,
   InterviewPlan,
@@ -52,6 +53,7 @@ const SIMULATIONS: { [C in CallType]: (input: string) => TaskOutput<C> } = {
   resume_tailoring: simulateResumeTailoring,
   role_plan: simulateRolePlan,
   interview_plan: simulateInterviewPlan,
+  coaching_plan: simulateCoachingPlan,
   interview_move: simulateInterviewMove,
   interview_scoring: simulateInterviewScoring,
   interview_debrief: () => ({
@@ -177,6 +179,18 @@ function simulateInterviewPlan(input: string): InterviewPlan {
         lookFor: ['A clear decision', 'A result'],
       };
     }),
+  };
+}
+
+function simulateCoachingPlan(input: string): CoachingPlan {
+  const count = Number(/"numberOfQuestions": (\d+)/.exec(input)?.[1] ?? 1);
+  const type = /"practiceType": "(\w+)"/.exec(input)?.[1] ?? 'mixed';
+  const { questions } = simulateInterviewPlan(`"interviewType": "${type}"`);
+  return {
+    questions: questions.slice(0, count).map((question) => ({
+      ...question,
+      hint: 'Simulated hint: say what changed because of you.',
+    })),
   };
 }
 

@@ -1,5 +1,6 @@
 import { LEDGER_KINDS, MAX_USAGE_PERIODS, USAGE_PERIODS } from '@sanvad/domain';
 import { z } from 'zod';
+import { coachingSessionSchema } from './coaching.js';
 import { interviewSchema } from './interview.js';
 import { attemptSchema } from './practice.js';
 import { resumeSchema, tailoredResumeSchema, targetRoleSchema } from './preparation.js';
@@ -46,6 +47,7 @@ export const dataExportSchema = z
     targetRoles: z.array(targetRoleSchema),
     tailoredResumes: z.array(tailoredResumeSchema),
     interviews: z.array(interviewSchema),
+    coachingSessions: z.array(coachingSessionSchema),
     creditLedger: z.array(ledgerEntrySchema),
   })
   .meta({ id: 'DataExport' });

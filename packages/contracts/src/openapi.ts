@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { createDocument, type ZodOpenApiResponsesObject } from 'zod-openapi';
 import {
+  answerCoachingSchema,
+  coachingListSchema,
+  coachingQuestionRefSchema,
+  coachingSessionSchema,
+  startCoachingSchema,
+} from './coaching.js';
+import {
   acceptedSchema,
   aiUsageQuerySchema,
   aiUsageSchema,
@@ -228,6 +235,57 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           summary: 'End early, or try again to score an interview that failed',
           requestParams: idPath,
           responses: ok(interviewSchema),
+        },
+      },
+      '/v1/coaching': {
+        get: { summary: 'Coached practice, newest first', responses: ok(coachingListSchema) },
+        post: {
+          summary: 'Start coached practice for a role, or a retest of one topic',
+          requestBody: body(startCoachingSchema),
+          responses: ok(coachingSessionSchema),
+        },
+      },
+      '/v1/coaching/{id}': {
+        get: {
+          summary: 'One practice session with its feedback',
+          requestParams: idPath,
+          responses: ok(coachingSessionSchema),
+        },
+        delete: {
+          summary: 'Delete a practice session',
+          requestParams: idPath,
+          responses: noContent,
+        },
+      },
+      '/v1/coaching/{id}/answers': {
+        post: {
+          summary: 'Answer the current question, or try it again. Uses one credit',
+          requestParams: idPath,
+          requestBody: body(answerCoachingSchema),
+          responses: ok(coachingSessionSchema),
+        },
+      },
+      '/v1/coaching/{id}/hint': {
+        post: {
+          summary: 'Show the hint for the current question',
+          requestParams: idPath,
+          requestBody: body(coachingQuestionRefSchema),
+          responses: ok(coachingSessionSchema),
+        },
+      },
+      '/v1/coaching/{id}/next': {
+        post: {
+          summary: 'Move on from a question, answered or not. The last one ends the session',
+          requestParams: idPath,
+          requestBody: body(coachingQuestionRefSchema),
+          responses: ok(coachingSessionSchema),
+        },
+      },
+      '/v1/coaching/{id}/finish': {
+        post: {
+          summary: 'End a practice session early',
+          requestParams: idPath,
+          responses: ok(coachingSessionSchema),
         },
       },
       '/v1/progress': {

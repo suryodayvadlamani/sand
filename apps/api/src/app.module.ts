@@ -4,6 +4,7 @@ import { AuditLog, CreditsService, PlatformModule, RateLimiter, type Logger } fr
 import { AccountModule } from './account/account.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CoachingModule } from './coaching/coaching.module.js';
 import type { ApiConfig } from './config.js';
 import { HealthController } from './health/health.controller.js';
 import { ErrorFilter } from './http/error.filter.js';
@@ -34,6 +35,7 @@ export class AppModule {
         PracticeModule,
         PreparationModule,
         InterviewModule,
+        CoachingModule,
         ProgressModule,
         AccountModule,
         AdminModule,

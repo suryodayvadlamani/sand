@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  backgroundText,
   interviewDebriefRequest,
   interviewScoringRequest,
   toQuestionEvaluation,
@@ -136,14 +137,7 @@ export class InterviewScorer {
         answers: conversation
           .filter(({ speaker, skipped }) => speaker === 'candidate' && !skipped)
           .map(({ text }) => text),
-        background: profile
-          ? [
-              profile.yearsOfExperience,
-              profile.experienceSummary,
-              profile.projects,
-              profile.education,
-            ].join('\n')
-          : '',
+        background: backgroundText(profile),
       });
       if (!evaluation) throw new AppError('AI_UNAVAILABLE', 'The assessment missed a score.');
       await this.db

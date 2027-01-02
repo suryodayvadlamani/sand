@@ -78,6 +78,15 @@ export const journeyEventSchema = z.discriminatedUnion('kind', [
     overall: overallSchema.nullable(),
   }),
   z.object({
+    kind: z.literal('coaching_done'),
+    at,
+    role: roleRefSchema,
+    sessionId: z.uuid(),
+    topic: studyTopicSchema.nullable(),
+    passed: z.boolean().nullable(),
+    score: overallSchema,
+  }),
+  z.object({
     kind: z.literal('answer_scored'),
     at,
     attemptId: z.uuid(),

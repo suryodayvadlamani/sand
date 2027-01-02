@@ -7,7 +7,14 @@ import {
   readiness,
   topicScores,
   weakTopics,
+  type PassedRetest,
 } from '@sanvad/domain';
+import {
+  CoachingRepository,
+  passedRetests,
+  toCoachingSummary,
+  type CoachingRecord,
+} from '../coaching/coaching.repository.js';
 import { InterviewRepository } from '../interview/interview.repository.js';
 import { PreparationRepository } from '../preparation/preparation.repository.js';
 import { toFinished, type DatedInterview } from './finished-interview.js';
@@ -21,22 +28,29 @@ export class ProgressService {
   constructor(
     @Inject(ProgressRepository) private readonly repository: ProgressRepository,
     @Inject(InterviewRepository) private readonly interviews: InterviewRepository,
+    @Inject(CoachingRepository) private readonly coaching: CoachingRepository,
     @Inject(PreparationRepository) private readonly preparation: PreparationRepository,
   ) {}
 
   async progress(userId: string): Promise<Progress> {
-    const [roles, finished] = await Promise.all([
+    const [roles, finished, practice] = await Promise.all([
       this.preparation.roles(userId),
       this.finished(userId),
+      this.coaching.all(userId),
     ]);
-    return { roles: roles.map((role) => toRoleProgress(role, forRole(finished, role))) };
+    return {
+      roles: roles.map((role) =>
+        toRoleProgress(role, forRole(finished, role), passedRetests(practice, role.id)),
+      ),
+    };
   }
 
   async journey(userId: string): Promise<Journey> {
-    const [joinedAt, roles, finished, tasks, answers] = await Promise.all([
+    const [joinedAt, roles, finished, practice, tasks, answers] = await Promise.all([
       this.repository.joinedAt(userId),
       this.preparation.roles(userId),
       this.finished(userId),
+      this.coaching.all(userId),
       this.repository.doneTasks(userId),
       this.repository.scoredAnswers(userId, MAX_EVENTS + 1),
     ]);
@@ -50,6 +64,7 @@ export class ProgressService {
         interviewId: id,
         overall,
       })),
+      ...practice.flatMap(coachingEvent),
       ...answers.map(({ at, ...answer }) => ({
         kind: 'answer_scored' as const,
         at: at.toISOString(),
@@ -80,7 +95,11 @@ export class ProgressService {
 const forRole = (interviews: DatedInterview[], { id }: TargetRole): DatedInterview[] =>
   interviews.filter(({ record }) => record.role.id === id);
 
-function toRoleProgress({ id, title }: TargetRole, finished: DatedInterview[]): RoleProgress {
+function toRoleProgress(
+  { id, title }: TargetRole,
+  finished: DatedInterview[],
+  passed: PassedRetest[],
+): RoleProgress {
   const counted = countedInterviews(finished);
   return {
     roleId: id,
@@ -98,10 +117,19 @@ function toRoleProgress({ id, title }: TargetRole, finished: DatedInterview[]): 
       }),
     })),
     notCounted: finished.length - counted.length,
-    weakTopics: weakTopics(finished),
+    weakTopics: weakTopics(finished, passed),
     topics: topicScores(finished),
     simulated: finished.some(({ record }) => record.interview.simulated),
   };
+}
+
+/** Practice that ended before anything was answered is not worth a mention. */
+function coachingEvent(record: CoachingRecord): JourneyEvent[] {
+  const { id, role, topic, passed, latestScore, endedAt } = toCoachingSummary(record);
+  if (endedAt === null || latestScore === null) return [];
+  return [
+    { kind: 'coaching_done', at: endedAt, role, sessionId: id, topic, passed, score: latestScore },
+  ];
 }
 
 function milestoneEvents({ id, title }: TargetRole, finished: DatedInterview[]): JourneyEvent[] {

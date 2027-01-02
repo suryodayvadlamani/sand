@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         '/journey',
         '/practice',
         '/roles',
+        '/coaching',
         '/interviews',
         '/resumes',
         '/history',

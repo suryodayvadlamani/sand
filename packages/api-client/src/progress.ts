@@ -1,8 +1,9 @@
 import type { JourneyEvent } from '@sanvad/contracts';
 import { nextStep } from '@sanvad/domain';
 import { useQuery } from '@tanstack/react-query';
+import { useCoachingSessions } from './coaching.js';
 import { useInterviews } from './interviews.js';
-import { INTERVIEW_DIMENSION_LABELS } from './labels.js';
+import { INTERVIEW_DIMENSION_LABELS, STUDY_TOPIC_LABELS } from './labels.js';
 import { useRoles } from './preparation.js';
 import { useApi } from './provider.js';
 import { queryKeys } from './queries.js';
@@ -26,9 +27,11 @@ const OPEN_TASKS_SHOWN = 4;
 export function useDashboard() {
   const roles = useRoles();
   const interviews = useInterviews();
+  const coaching = useCoachingSessions();
   const progress = useProgress();
-  const error = roles.error ?? interviews.error ?? progress.error;
-  if (!roles.data || !interviews.data || !progress.data) return { data: undefined, error };
+  const error = roles.error ?? interviews.error ?? coaching.error ?? progress.error;
+  if (!roles.data || !interviews.data || !coaching.data || !progress.data)
+    return { data: undefined, error };
   const byRole = progress.data.roles;
   const [latest] = roles.data;
   return {
@@ -39,8 +42,9 @@ export function useDashboard() {
         readiness: byRole.find(({ roleId }) => roleId === role.id)?.readiness ?? null,
       })),
       interviews: interviews.data,
+      coaching: coaching.data,
       simulated: byRole.some((role) => role.simulated),
-      nextStep: nextStep({ roles: byRole, interviews: interviews.data }),
+      nextStep: nextStep({ roles: byRole, interviews: interviews.data, coaching: coaching.data }),
       /** Weak topics and plan tasks are for the role added last. */
       focus: latest && {
         role: latest,
@@ -74,6 +78,15 @@ export function describeEvent(event: JourneyEvent): { title: string; detail: str
             ? event.role.title
             : `${event.role.title}, scored ${event.overall} out of 100`,
       };
+    case 'coaching_done': {
+      const score = `${event.role.title}, scored ${event.score} out of 100`;
+      if (!event.topic) return { title: 'Finished coached practice', detail: score };
+      const topic = STUDY_TOPIC_LABELS[event.topic];
+      return {
+        title: event.passed ? `Passed a retest: ${topic}` : `Took a retest: ${topic}`,
+        detail: score,
+      };
+    }
     case 'answer_scored':
       return {
         title: 'Practised a question',

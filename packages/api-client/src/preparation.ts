@@ -85,10 +85,11 @@ export function useDeleteRole() {
     mutationFn: (id: string) => client.deleteRole(id),
     onSuccess: (_result, id) => {
       queryClient.removeQueries({ queryKey: queryKeys.role(id) });
-      // Its tailored resumes and interviews go with it, and those may have been holding credits.
+      // Its tailored resumes, practice and interviews go with it, and those may have been holding credits.
       for (const queryKey of [
         queryKeys.tailoredResumes,
         queryKeys.interviews,
+        queryKeys.coaching,
         queryKeys.me,
         queryKeys.credits,
       ]) {

@@ -21,6 +21,8 @@ export const queryKeys = {
   role: (id: string) => ['roles', id],
   interviews: ['interviews'],
   interview: (id: string) => ['interviews', id],
+  coaching: ['coaching'],
+  coachingSession: (id: string) => ['coaching', id],
   progress: ['progress'],
   journey: ['journey'],
   aiUsage: (days: number) => ['ai-usage', days],

@@ -13,6 +13,8 @@ function linkFor(event: JourneyEvent): { href: string; label: string } | null {
   switch (event.kind) {
     case 'interview_done':
       return { href: `/interviews/${event.interviewId}`, label: 'Open report' };
+    case 'coaching_done':
+      return { href: `/coaching/${event.sessionId}`, label: 'See feedback' };
     case 'answer_scored':
       return { href: `/history/${event.attemptId}`, label: 'See feedback' };
     case 'role_added':

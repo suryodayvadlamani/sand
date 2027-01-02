@@ -6,6 +6,7 @@ import type { InterviewSummary, TargetRole } from '@sanvad/contracts';
 import { scoreBand, type NextStep } from '@sanvad/domain';
 import Link from 'next/link';
 import { MatchBar } from '@/components/roles/match-bar';
+import { RetestLink } from '@/components/retest-link';
 import { StudyLink } from '@/components/study-link';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -56,7 +57,7 @@ export function Dashboard() {
   );
 }
 
-function wording(step: NextStep, { roles, interviews }: Data) {
+function wording(step: NextStep, { roles, interviews, coaching }: Data) {
   const roleTitle = (id: string) => roles.find(({ role }) => role.id === id)?.role.title ?? '';
   const interviewRole = (id: string) => interviews.find((one) => one.id === id)?.role.title ?? '';
   switch (step.kind) {
@@ -66,6 +67,13 @@ function wording(step: NextStep, { roles, interviews }: Data) {
         detail: `${interviewRole(step.interviewId)}. Your conversation so far is saved.`,
         action: 'Continue',
         href: `/interviews/${step.interviewId}`,
+      };
+    case 'continue_coaching':
+      return {
+        title: 'Pick up your practice',
+        detail: `${coaching.find(({ id }) => id === step.sessionId)?.role.title ?? ''}. Your answers so far are saved.`,
+        action: 'Continue',
+        href: `/coaching/${step.sessionId}`,
       };
     case 'await_report':
       return {
@@ -95,12 +103,12 @@ function wording(step: NextStep, { roles, interviews }: Data) {
         action: 'Start baseline',
         href: `/interviews?role=${step.roleId}`,
       };
-    case 'study_topic':
+    case 'retest_topic':
       return {
-        title: `Study this, then try again: ${step.weakTopic.label}`,
+        title: `Study this, then retest it: ${step.weakTopic.label}`,
         detail: `It came up as a gap in ${step.weakTopic.answers} recent ${step.weakTopic.answers === 1 ? 'answer' : 'answers'}.`,
-        action: 'Start an interview',
-        href: `/interviews?role=${step.roleId}`,
+        action: 'Retest it',
+        href: `/coaching?role=${step.roleId}&topic=${step.weakTopic.topic}`,
       };
     case 'take_interview':
       return {
@@ -180,6 +188,11 @@ function RoleCard({ role, readiness }: { role: TargetRole; readiness: number | n
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline">
+          <Link href={`/coaching?role=${id}`} aria-label={`Coached practice for ${title}`}>
+            Practise
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline">
           <Link href={`/roles/${id}`} aria-label={`Plan and details for ${title}`}>
             Plan and details
           </Link>
@@ -252,6 +265,7 @@ function WeakTopics({ focus }: { focus: Focus }) {
               <h3 className="font-semibold">{label}</h3>
               <p className="text-sm">{explanation}</p>
               <StudyLink topic={topic} />
+              <RetestLink roleId={focus.role.id} topic={topic} />
             </li>
           ))}
         </ul>

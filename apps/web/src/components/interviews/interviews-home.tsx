@@ -11,7 +11,6 @@ import { INTERVIEW_KIND_LABELS } from '@sanvad/api-client/labels';
 import type { InterviewSummary, TargetRole } from '@sanvad/contracts';
 import {
   canAfford,
-  INTERVIEW_KINDS,
   INTERVIEW_LIMITS,
   MOCK_INTERVIEW_COST_CREDITS,
   type InterviewKind,
@@ -23,14 +22,9 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Label, Select } from '@/components/ui/field';
+import { KindPicker, RoleSelect } from './start-fields';
 
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
-const KIND_HELP: Record<InterviewKind, string> = {
-  mixed: 'Stories from your work and questions on the job itself, in turn.',
-  behavioural: 'Stories from your work: ownership, results and working with others.',
-  technical: 'The knowledge and judgement this job needs.',
-};
 
 export function InterviewsHome({ roleId }: { roleId: string | undefined }) {
   const roles = useRoles();
@@ -111,40 +105,8 @@ function StartForm({ roles, initialRoleId }: { roles: TargetRole[]; initialRoleI
           );
         }}
       >
-        <div>
-          <Label htmlFor="role">Role</Label>
-          <Select id="role" value={roleId} onChange={(event) => setRoleId(event.target.value)}>
-            {roles.map(({ id, title, company }) => (
-              <option key={id} value={id}>
-                {company ? `${title}, ${company}` : title}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-semibold">Questions</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {INTERVIEW_KINDS.map((option) => (
-              <label
-                key={option}
-                className="flex cursor-pointer items-start gap-3 rounded-md border p-3 has-checked:border-primary"
-              >
-                <input
-                  type="radio"
-                  name="kind"
-                  value={option}
-                  className="mt-1 size-4 shrink-0 accent-primary"
-                  checked={kind === option}
-                  onChange={() => setKind(option)}
-                />
-                <span>
-                  <span className="font-semibold">{INTERVIEW_KIND_LABELS[option]}</span>
-                  <span className="block text-sm text-muted-foreground">{KIND_HELP[option]}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <RoleSelect roles={roles} value={roleId} onChange={setRoleId} />
+        <KindPicker value={kind} onChange={setKind} />
         <p className="text-sm text-muted-foreground">
           {INTERVIEW_LIMITS.questions} questions with possible follow-ups. Uses up to{' '}
           {MOCK_INTERVIEW_COST_CREDITS} credits, one for each question you answer.

@@ -40,6 +40,8 @@ describe('access control', () => {
     ['GET', '/v1/tailored-resumes'],
     ['GET', '/v1/roles'],
     ['POST', '/v1/roles'],
+    ['GET', '/v1/coaching'],
+    ['POST', '/v1/coaching'],
     ['GET', '/v1/interviews'],
     ['POST', '/v1/interviews'],
     ['GET', '/v1/usage'],

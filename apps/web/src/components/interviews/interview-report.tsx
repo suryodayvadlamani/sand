@@ -4,6 +4,7 @@ import { MAX_DIMENSION_SCORE, MIN_DIMENSION_SCORE, scoreBand } from '@sanvad/dom
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ScoreGroups } from '@/components/score-bar';
+import { RetestLink } from '@/components/retest-link';
 import { StudyLink } from '@/components/study-link';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -53,7 +54,10 @@ export function InterviewReportView({ interview }: { interview: Interview }) {
       </Card>
       <Scores report={report} />
       {report.delivery && <Delivery delivery={report.delivery} />}
-      <Study gaps={report.questions.flatMap(({ evaluation }) => evaluation?.gaps ?? [])} />
+      <Study
+        roleId={role.id}
+        gaps={report.questions.flatMap(({ evaluation }) => evaluation?.gaps ?? [])}
+      />
       <Questions report={report} turns={interview.turns} />
     </div>
   );
@@ -139,7 +143,7 @@ function Delivery({ delivery }: { delivery: NonNullable<InterviewReport['deliver
 }
 
 /** One card per topic, so the same gap in two answers is read once. */
-function Study({ gaps }: { gaps: StudyGap[] }) {
+function Study({ roleId, gaps }: { roleId: string; gaps: StudyGap[] }) {
   const topics = [...new Set(gaps.map(({ topic }) => topic))];
   if (topics.length === 0) return null;
   return (
@@ -161,6 +165,7 @@ function Study({ gaps }: { gaps: StudyGap[] }) {
                   </div>
                 ))}
               <StudyLink topic={topic} />
+              <RetestLink roleId={roleId} topic={topic} />
             </Card>
           );
         })}
