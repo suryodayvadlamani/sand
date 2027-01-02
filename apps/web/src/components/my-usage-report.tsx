@@ -21,9 +21,11 @@ export function MyUsageReport() {
   const [period, setPeriod] = useState<UsagePeriod>('day');
   const { data, error } = useMyUsage({ period, periods: RANGES[period].periods });
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-bold">Your AI usage</h1>
+    <details className="mt-10">
+      <summary className="cursor-pointer font-semibold">
+        Technical details: AI tokens and cost
+      </summary>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <Label htmlFor="my-usage-period">Grouping</Label>
           <Select
@@ -40,8 +42,9 @@ export function MyUsageReport() {
         </div>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Tokens are the units the AI model reads and writes when it gives you feedback. Days, weeks
-        and months are in UTC.
+        Tokens are the units the AI model reads and writes when it gives you feedback. The cost is
+        what Sanvad pays for the AI. It is not charged to you or taken from your credits. Days,
+        weeks and months are in UTC.
       </p>
       {error && (
         <Alert tone="error" className="mt-6">
@@ -110,6 +113,6 @@ export function MyUsageReport() {
           </div>
         </>
       )}
-    </>
+    </details>
   );
 }

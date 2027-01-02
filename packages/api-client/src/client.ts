@@ -19,6 +19,7 @@ import {
   type PracticeStreamEvent,
   type RecordConsent,
   type SubmitAnswer,
+  type TestTopUp,
   type UpdateProfile,
 } from '@sanvad/contracts';
 import type { z } from 'zod';
@@ -76,6 +77,8 @@ export function createApiClient(options: ApiClientOptions) {
     saveProfile: (input: UpdateProfile) => call(profileSchema, 'PUT', '/v1/profile', input),
     recordConsent: (input: RecordConsent) => call(consentSchema, 'POST', '/v1/consents', input),
     credits: () => call(creditsSchema, 'GET', '/v1/credits'),
+    addTestCredits: (input: TestTopUp) =>
+      call(creditsSchema, 'POST', '/v1/credits/test-top-up', input),
     nextQuestion: (competency?: Competency) =>
       call(
         questionSchema,

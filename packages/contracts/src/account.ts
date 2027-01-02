@@ -15,9 +15,18 @@ export const ledgerEntrySchema = z
 export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 
 export const creditsSchema = z
-  .object({ balance: z.number().int(), entries: z.array(ledgerEntrySchema) })
+  .object({
+    balance: z.number().int(),
+    entries: z.array(ledgerEntrySchema),
+    /** Whether this server lets people add free test credits. Never true in production. */
+    testTopUpAvailable: z.boolean(),
+  })
   .meta({ id: 'Credits' });
 export type Credits = z.infer<typeof creditsSchema>;
+
+/** Sending the same request id again adds nothing. */
+export const testTopUpSchema = z.strictObject({ requestId: z.uuid() }).meta({ id: 'TestTopUp' });
+export type TestTopUp = z.infer<typeof testTopUpSchema>;
 
 export const dataExportSchema = z
   .object({
