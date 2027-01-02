@@ -46,6 +46,10 @@ Sign-in codes are printed in the `pnpm dev` output until you set `SMTP_URL`.
 | `infra`               | Docker Compose, Dockerfile, Grafana dashboard and alerts               |
 | `docs`                | [Decisions](docs/adr/README.md) and [runbooks](docs/runbooks)          |
 
+## Deploy
+
+Web on Vercel, API and worker on Render, mobile through EAS: see [docs/deploy.md](docs/deploy.md).
+
 ## Check your work
 
 ```sh
