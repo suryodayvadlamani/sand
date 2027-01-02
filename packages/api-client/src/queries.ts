@@ -67,6 +67,19 @@ export function useCredits() {
   return useQuery({ queryKey: queryKeys.credits, queryFn: client.credits });
 }
 
+/** Adds free test credits, where the server allows it. */
+export function useAddTestCredits() {
+  const { client, createId } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => client.addTestCredits({ requestId: createId() }),
+    onSuccess: async (credits) => {
+      queryClient.setQueryData(queryKeys.credits, credits);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.me });
+    },
+  });
+}
+
 export function useAttempts() {
   const { client } = useApi();
   return useInfiniteQuery({

@@ -29,6 +29,7 @@ describe('access control', () => {
     ['PUT', '/v1/profile'],
     ['POST', '/v1/consents'],
     ['GET', '/v1/credits'],
+    ['POST', '/v1/credits/test-top-up'],
     ['GET', '/v1/practice/questions/next'],
     ['GET', '/v1/practice/attempts'],
     ['POST', '/v1/practice/attempts'],

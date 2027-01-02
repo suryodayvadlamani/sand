@@ -7,6 +7,7 @@ import {
   aiUserUsageQuerySchema,
   aiUserUsageSchema,
   creditsSchema,
+  testTopUpSchema,
   myUsageQuerySchema,
   myUsageSchema,
   dataExportSchema,
@@ -161,6 +162,13 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
       },
       '/v1/credits': {
         get: { summary: 'Credit balance and recent entries', responses: ok(creditsSchema) },
+      },
+      '/v1/credits/test-top-up': {
+        post: {
+          summary: 'Add free test credits (not found in production)',
+          requestBody: body(testTopUpSchema),
+          responses: ok(creditsSchema),
+        },
       },
       '/v1/privacy/export': {
         get: { summary: 'Download my data', responses: ok(dataExportSchema) },

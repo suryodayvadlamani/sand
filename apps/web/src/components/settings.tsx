@@ -1,15 +1,8 @@
 'use client';
 
-import {
-  errorMessage,
-  hasAiConsent,
-  useApi,
-  useCredits,
-  useMe,
-  useRecordConsent,
-} from '@sanvad/api-client';
-import type { LedgerEntry } from '@sanvad/contracts';
+import { errorMessage, hasAiConsent, useApi, useMe, useRecordConsent } from '@sanvad/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ProfileEditor } from '@/components/profile-editor';
 import { Alert } from '@/components/ui/alert';
@@ -17,8 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Label } from '@/components/ui/field';
 import { authClient, authErrorMessage } from '@/lib/auth-client';
-
-const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 
 export function Settings() {
   const { data: me } = useMe();
@@ -30,51 +21,21 @@ export function Settings() {
         <CardTitle className="mb-5">Profile</CardTitle>
         <ProfileEditor profile={me.profile} submitLabel="Save profile" canRead={hasAiConsent(me)} />
       </Card>
-      <CreditsCard />
+      <CreditsCard balance={me.creditBalance} />
       <SecurityCard email={me.email} />
       <PrivacyCard email={me.email} consented={hasAiConsent(me)} />
     </div>
   );
 }
 
-/** A reservation and its settlement describe one answer, so show only entries that explain the balance. */
-const isShown = ({ kind }: LedgerEntry): boolean => kind !== 'commit';
-
-function CreditsCard() {
-  const { data, error } = useCredits();
+function CreditsCard({ balance }: { balance: number }) {
   return (
     <Card>
       <CardTitle>Credits</CardTitle>
-      {error && (
-        <Alert tone="error" className="mt-4">
-          {errorMessage(error)}
-        </Alert>
-      )}
-      {data && (
-        <>
-          <CardDescription>
-            You have {data.balance}. One credit is one evaluated answer.
-          </CardDescription>
-          <ul className="mt-4 divide-y text-sm">
-            {data.entries
-              .filter(isShown)
-              .slice(0, 10)
-              .map((entry) => (
-                <li key={entry.id} className="flex justify-between gap-4 py-2">
-                  <span>
-                    {entry.reason}{' '}
-                    <span className="text-muted-foreground">
-                      {date.format(new Date(entry.createdAt))}
-                    </span>
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {entry.amount > 0 ? `+${entry.amount}` : entry.amount}
-                  </span>
-                </li>
-              ))}
-          </ul>
-        </>
-      )}
+      <CardDescription>You have {balance}. One credit is one evaluated answer.</CardDescription>
+      <Button asChild variant="outline" className="mt-4">
+        <Link href="/usage">See your credit activity</Link>
+      </Button>
     </Card>
   );
 }

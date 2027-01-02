@@ -24,6 +24,8 @@ Sign-in codes are printed in the `pnpm dev` output until you set `SMTP_URL`.
 
 **Mobile:** with the API running, `pnpm dev:mobile`, then open it in a simulator or a development build. On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to your computer's network address.
 
+**Credits:** new accounts get 10. To add more while testing, open Credits and press **Add 10 test credits**. Production has no such button.
+
 **Admin page** (`/admin/usage`): `update users set role = 'admin' where email = '…';`
 
 ## Where things are

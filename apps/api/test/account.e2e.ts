@@ -1,5 +1,6 @@
-import type { DataExport, Me } from '@sanvad/contracts';
+import type { Credits, DataExport, Me } from '@sanvad/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { Person, startApi, type TestApi } from './harness.js';
 
 let api: TestApi;
@@ -42,6 +43,42 @@ describe('profile', () => {
     await person.request('PUT', '/v1/profile', { ...profile, projects: 'A chatbot' });
     await person.request('PUT', '/v1/profile', profile);
     expect((await person.request('GET', '/v1/me')).json<Me>().profile?.projects).toBe('A chatbot');
+  });
+});
+
+describe('test credits', () => {
+  it('adds credits once per request, only to the person asking', async () => {
+    const [person, other] = [await new Person(api).signIn(), await new Person(api).signIn()];
+    const payload = { requestId: randomUUID() };
+    const first = await person.request('POST', '/v1/credits/test-top-up', payload);
+    expect(first.json<Credits>()).toMatchObject({ balance: 20, testTopUpAvailable: true });
+    await person.request('POST', '/v1/credits/test-top-up', payload);
+    expect([await person.balance(), await other.balance()]).toEqual([20, 10]);
+    await person.request('POST', '/v1/credits/test-top-up', { requestId: randomUUID() });
+    expect(await person.balance()).toBe(30);
+  });
+  it('does not exist in production', async () => {
+    const person = await new Person(api).signIn();
+    const production = await startApi({
+      NODE_ENV: 'production',
+      AI_PROVIDER: 'anthropic',
+      ANTHROPIC_API_KEY: 'unused-in-this-test',
+      SMTP_URL: 'smtp://localhost:1',
+      API_PUBLIC_URL: 'https://api.sanvad.test',
+    });
+    try {
+      const { AccountController } = await import('../src/account/account.controller.js');
+      const controller = production.app.get(AccountController, { strict: false });
+      const { id: userId } = (await person.request('GET', '/v1/me')).json<Me>();
+      const principal = { userId } as Parameters<typeof controller.addTestCredits>[0];
+      expect((await controller.showCredits(principal)).testTopUpAvailable).toBe(false);
+      await expect(
+        controller.addTestCredits(principal, { requestId: randomUUID() }),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      expect(await person.balance()).toBe(10);
+    } finally {
+      await production.close();
+    }
   });
 });
 

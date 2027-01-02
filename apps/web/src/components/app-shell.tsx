@@ -15,7 +15,7 @@ const LINKS = [
   { href: '/practice', label: 'Practice' },
   { href: '/resumes', label: 'Resumes' },
   { href: '/history', label: 'History' },
-  { href: '/usage', label: 'Usage' },
+  { href: '/usage', label: 'Credits' },
   { href: '/settings', label: 'Settings' },
 ];
 
@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Link href="/settings" className="text-sm font-semibold tabular-nums hover:underline">
+            <Link href="/usage" className="text-sm font-semibold tabular-nums hover:underline">
               {me.data.creditBalance} {me.data.creditBalance === 1 ? 'credit' : 'credits'}
             </Link>
             <ThemeToggle />
