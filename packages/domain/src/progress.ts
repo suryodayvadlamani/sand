@@ -1,3 +1,4 @@
+import { canRetest } from './coaching.js';
 import type { Delivery, InterviewDimension, InterviewScores } from './interview.js';
 import { scoreBand, type ScoreBand } from './scoring.js';
 import type { StudyTopic } from './study-topics.js';
@@ -50,15 +51,22 @@ export type WeakTopic = {
   answers: number;
 };
 
+export type PassedRetest = { topic: StudyTopic; at: Date };
+
 /**
  * Topics that came up as gaps in the latest interviews, most frequent first.
  * Takes interviews oldest first, and words each topic as the latest one did.
+ * Passing a retest clears a topic until a later interview shows it again.
  */
-export function weakTopics(interviews: readonly Pick<FinishedInterview, 'gaps'>[]): WeakTopic[] {
+export function weakTopics(
+  interviews: readonly (Pick<FinishedInterview, 'gaps'> & { endedAt: Date })[],
+  passed: readonly PassedRetest[],
+): WeakTopic[] {
   const found = new Map<StudyTopic, WeakTopic>();
-  for (const { gaps } of interviews.slice(-RECENT_INTERVIEWS).reverse()) {
+  for (const { gaps, endedAt } of interviews.slice(-RECENT_INTERVIEWS).reverse()) {
     const answers = new Map<StudyTopic, Set<number>>();
     for (const { topic, label, explanation, question } of gaps) {
+      if (passed.some((retest) => retest.topic === topic && retest.at > endedAt)) continue;
       if (!found.has(topic)) found.set(topic, { topic, label, explanation, answers: 0 });
       answers.set(topic, (answers.get(topic) ?? new Set()).add(question));
     }
@@ -146,23 +154,28 @@ export function milestones(interviews: readonly Counted<FinishedInterview>[]): M
 
 export type NextStep =
   | { kind: 'continue_interview'; interviewId: string }
+  | { kind: 'continue_coaching'; sessionId: string }
   | { kind: 'add_role' }
   | { kind: 'await_report'; interviewId: string }
   | { kind: 'retry_scoring'; interviewId: string }
   | { kind: 'take_baseline'; roleId: string }
-  | { kind: 'study_topic'; roleId: string; weakTopic: WeakTopic }
+  | { kind: 'retest_topic'; roleId: string; weakTopic: WeakTopic }
   | { kind: 'take_interview'; roleId: string };
 
-/** The one thing to do next. Takes roles and interviews newest first. */
+/** The one thing to do next. Takes everything newest first. */
 export function nextStep({
   roles,
   interviews,
+  coaching,
 }: {
   roles: readonly { roleId: string; readiness: number | null; weakTopics: readonly WeakTopic[] }[];
   interviews: readonly { id: string; status: string }[];
+  coaching: readonly { id: string; status: string }[];
 }): NextStep {
   const active = interviews.find(({ status }) => status === 'active');
   if (active) return { kind: 'continue_interview', interviewId: active.id };
+  const practising = coaching.find(({ status }) => status === 'active');
+  if (practising) return { kind: 'continue_coaching', sessionId: practising.id };
   const scoring = interviews.find(({ status }) => status === 'scoring');
   if (scoring) return { kind: 'await_report', interviewId: scoring.id };
   const [newest] = interviews;
@@ -171,7 +184,7 @@ export function nextStep({
   if (!latest) return { kind: 'add_role' };
   const unmeasured = roles.find((role) => role.readiness === null);
   if (unmeasured) return { kind: 'take_baseline', roleId: unmeasured.roleId };
-  const [weakTopic] = latest.weakTopics;
-  if (weakTopic) return { kind: 'study_topic', roleId: latest.roleId, weakTopic };
+  const weakTopic = latest.weakTopics.find(({ topic }) => canRetest(topic));
+  if (weakTopic) return { kind: 'retest_topic', roleId: latest.roleId, weakTopic };
   return { kind: 'take_interview', roleId: latest.roleId };
 }

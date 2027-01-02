@@ -49,21 +49,34 @@ describe('readiness', () => {
 });
 
 describe('topics', () => {
+  const day = (number: number) => new Date(Date.UTC(2027, 0, number));
+  const on = (number: number, gaps: TopicGap[]) => ({ gaps, endedAt: day(number) });
   it('counts each answer once per topic, and words a topic as the latest interview did', () => {
-    const weak = weakTopics([
-      interview('a', { gaps: [gap('rag', 'Old wording', 0), gap('agents', 'Tools', 1)] }),
-      interview('b', { gaps: [gap('rag', 'Chunking', 0), gap('rag', 'Reranking', 0)] }),
-    ]);
+    const weak = weakTopics(
+      [
+        on(1, [gap('rag', 'Old wording', 0), gap('agents', 'Tools', 1)]),
+        on(2, [gap('rag', 'Chunking', 0), gap('rag', 'Reranking', 0)]),
+      ],
+      [],
+    );
     expect(weak).toMatchObject([
       { topic: 'rag', label: 'Chunking', answers: 2 },
       { topic: 'agents', answers: 1 },
     ]);
   });
   it('forgets gaps that have not come up in three interviews', () => {
-    const clean = [interview('b'), interview('c'), interview('d')];
-    expect(weakTopics([interview('a', { gaps: [gap('rag', 'Chunking', 0)] }), ...clean])).toEqual(
-      [],
-    );
+    const clean = [on(2, []), on(3, []), on(4, [])];
+    expect(weakTopics([on(1, [gap('rag', 'Chunking', 0)]), ...clean], [])).toEqual([]);
+  });
+  it('clears a topic once its retest is passed, until a later interview shows it again', () => {
+    const first = on(1, [gap('rag', 'Chunking', 0), gap('agents', 'Tools', 1)]);
+    const passed = [{ topic: 'rag' as const, at: day(2) }];
+    expect(weakTopics([first], passed).map(({ topic }) => topic)).toEqual(['agents']);
+    const again = on(3, [gap('rag', 'Reranking', 0)]);
+    expect(weakTopics([first, again], passed)).toMatchObject([
+      { topic: 'rag', label: 'Reranking', answers: 1 },
+      { topic: 'agents' },
+    ]);
   });
   it('compares the latest score on a topic with its first', () => {
     expect(
@@ -105,24 +118,25 @@ describe('milestones', () => {
 });
 
 describe('the next step', () => {
+  const coaching = [{ id: 'old', status: 'done' }];
   const weakTopic = { topic: 'rag' as const, label: 'Chunking', explanation: '', answers: 2 };
   const role = (roleId: string, score: number | null, weak = [weakTopic]) => ({
     roleId,
     readiness: score,
     weakTopics: weak,
   });
-  it('goes from adding a role to a baseline, studying and trying again', () => {
+  it('goes from adding a role to a baseline, a retest and trying again', () => {
     const interviews = [{ id: 'i', status: 'done' }];
-    expect(nextStep({ roles: [], interviews: [] })).toEqual({ kind: 'add_role' });
-    expect(nextStep({ roles: [role('a', 50), role('b', null)], interviews })).toEqual({
+    expect(nextStep({ roles: [], interviews: [], coaching })).toEqual({ kind: 'add_role' });
+    expect(nextStep({ roles: [role('a', 50), role('b', null)], interviews, coaching })).toEqual({
       kind: 'take_baseline',
       roleId: 'b',
     });
-    expect(nextStep({ roles: [role('a', 50)], interviews })).toMatchObject({
-      kind: 'study_topic',
+    expect(nextStep({ roles: [role('a', 50)], interviews, coaching })).toMatchObject({
+      kind: 'retest_topic',
       weakTopic,
     });
-    expect(nextStep({ roles: [role('a', 50, [])], interviews })).toEqual({
+    expect(nextStep({ roles: [role('a', 50, [])], interviews, coaching })).toEqual({
       kind: 'take_interview',
       roleId: 'a',
     });
@@ -130,20 +144,37 @@ describe('the next step', () => {
   it('offers to score a failed interview again, until a newer one is taken', () => {
     const roles = [role('a', null)];
     const failed = { id: 'f', status: 'failed' };
-    expect(nextStep({ roles, interviews: [failed] })).toEqual({
+    expect(nextStep({ roles, interviews: [failed], coaching })).toEqual({
       kind: 'retry_scoring',
       interviewId: 'f',
     });
     const interviews = [{ id: 'i', status: 'done' }, failed];
-    expect(nextStep({ roles, interviews }).kind).toBe('take_baseline');
+    expect(nextStep({ roles, interviews, coaching }).kind).toBe('take_baseline');
   });
   it('puts an unfinished interview first, then one being scored', () => {
     const roles = [role('a', null)];
     const scoring = { id: 's', status: 'scoring' };
-    expect(nextStep({ roles, interviews: [scoring, { id: 'i', status: 'active' }] })).toEqual({
+    expect(
+      nextStep({ roles, interviews: [scoring, { id: 'i', status: 'active' }], coaching }),
+    ).toEqual({
       kind: 'continue_interview',
       interviewId: 'i',
     });
-    expect(nextStep({ roles, interviews: [scoring] }).kind).toBe('await_report');
+    expect(nextStep({ roles, interviews: [scoring], coaching }).kind).toBe('await_report');
+  });
+  it('returns to unfinished practice before anything but an interview', () => {
+    const practising = [{ id: 'p', status: 'active' }];
+    expect(nextStep({ roles: [], interviews: [], coaching: practising })).toEqual({
+      kind: 'continue_coaching',
+      sessionId: 'p',
+    });
+    const interviews = [{ id: 'i', status: 'active' }];
+    expect(nextStep({ roles: [], interviews, coaching: practising }).kind).toBe(
+      'continue_interview',
+    );
+  });
+  it('does not offer a retest of a gap that names no topic', () => {
+    const roles = [role('a', 50, [{ ...weakTopic, topic: 'other' as 'rag' }])];
+    expect(nextStep({ roles, interviews: [], coaching }).kind).toBe('take_interview');
   });
 });

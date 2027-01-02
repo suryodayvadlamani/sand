@@ -61,7 +61,7 @@ function Role({ role }: { role: TargetRole }) {
             <Link href={`/interviews?role=${role.id}`}>Mock interview</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/practice">Practise a question</Link>
+            <Link href={`/coaching?role=${role.id}`}>Coached practice</Link>
           </Button>
         </div>
       </div>
@@ -206,7 +206,8 @@ function DeleteRole({ id }: { id: string }) {
   return (
     <Card className="space-y-4">
       <p className="text-sm">
-        Delete this role with its plan, tailored resumes and interviews? It cannot be undone.
+        Delete this role with its plan, tailored resumes, practice and interviews? It cannot be
+        undone.
       </p>
       {remove.error && <Alert tone="error">{errorMessage(remove.error)}</Alert>}
       <div className="flex flex-wrap gap-2">

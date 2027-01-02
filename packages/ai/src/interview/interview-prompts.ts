@@ -5,9 +5,11 @@ import {
   type InterviewKind,
   type InterviewQuestionKind,
   type InterviewScores,
+  type StudyTopic,
 } from '@sanvad/domain';
 import {
   taskRequest,
+  type CoachingPlan,
   type InterviewMove,
   type InterviewPlan,
   type InterviewScoring,
@@ -56,6 +58,17 @@ const backgroundBlocks = ({ profile, role }: InterviewBackground): string =>
     jobBlock({ role }),
   ].join('\n\n');
 
+/** What the person has already told us, for checking that a rewrite adds no figures. */
+export const backgroundText = (profile: InterviewBackground['profile']): string =>
+  profile
+    ? [
+        profile.yearsOfExperience,
+        profile.experienceSummary,
+        profile.projects,
+        profile.education,
+      ].join('\n')
+    : '';
+
 const conversationBlock = (turns: readonly ConversationTurn[]): string =>
   dataBlock('conversation', {
     turns: turns.map(
@@ -76,6 +89,29 @@ export const interviewPlanRequest = ({
     input: dataBlock('interview_request', {
       interviewType: kind,
       numberOfQuestions: INTERVIEW_LIMITS.questions,
+      questionsAlreadyAsked: alreadyAsked,
+    }),
+  });
+
+export const coachingPlanRequest = ({
+  kind,
+  count,
+  alreadyAsked,
+  retest,
+  ...background
+}: InterviewBackground & {
+  kind: InterviewKind;
+  count: number;
+  alreadyAsked: readonly string[];
+  retest: { topic: StudyTopic; gaps: readonly string[] } | null;
+}): StructuredRequest<CoachingPlan> =>
+  taskRequest('coaching_plan', {
+    stableContext: backgroundBlocks(background),
+    input: dataBlock('practice_request', {
+      ...(retest
+        ? { topicToRetest: retest.topic.replaceAll('_', ' '), earlierGaps: retest.gaps }
+        : { practiceType: kind }),
+      numberOfQuestions: count,
       questionsAlreadyAsked: alreadyAsked,
     }),
   });

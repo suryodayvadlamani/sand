@@ -1,4 +1,9 @@
 import {
+  coachingListSchema,
+  coachingSessionSchema,
+  type AnswerCoaching,
+  type CoachingQuestionRef,
+  type StartCoaching,
   acceptedSchema,
   aiUsageSchema,
   aiUserUsageSchema,
@@ -147,6 +152,21 @@ export function createApiClient(options: ApiClientOptions) {
     finishInterview: (id: string) => call(interviewSchema, 'POST', `/v1/interviews/${id}/finish`),
     deleteInterview: async (id: string): Promise<void> => {
       await send('DELETE', `/v1/interviews/${id}`);
+    },
+    coachingSessions: async () => (await call(coachingListSchema, 'GET', '/v1/coaching')).items,
+    coachingSession: (id: string) => call(coachingSessionSchema, 'GET', `/v1/coaching/${id}`),
+    startCoaching: (input: StartCoaching) =>
+      call(coachingSessionSchema, 'POST', '/v1/coaching', input),
+    answerCoaching: (id: string, input: AnswerCoaching) =>
+      call(coachingSessionSchema, 'POST', `/v1/coaching/${id}/answers`, input),
+    coachingHint: (id: string, input: CoachingQuestionRef) =>
+      call(coachingSessionSchema, 'POST', `/v1/coaching/${id}/hint`, input),
+    nextCoachingQuestion: (id: string, input: CoachingQuestionRef) =>
+      call(coachingSessionSchema, 'POST', `/v1/coaching/${id}/next`, input),
+    finishCoaching: (id: string) =>
+      call(coachingSessionSchema, 'POST', `/v1/coaching/${id}/finish`),
+    deleteCoaching: async (id: string): Promise<void> => {
+      await send('DELETE', `/v1/coaching/${id}`);
     },
     progress: () => call(progressSchema, 'GET', '/v1/progress'),
     journey: () => call(journeySchema, 'GET', '/v1/journey'),

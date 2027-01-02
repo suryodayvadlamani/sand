@@ -10,11 +10,11 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
 const ONBOARDING = '/onboarding';
-const LINKS = [
+const LINKS: { href: string; label: string; also?: string }[] = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/roles', label: 'Roles' },
   { href: '/interviews', label: 'Interviews' },
-  { href: '/practice', label: 'Practice' },
+  { href: '/practice', label: 'Practice', also: '/coaching' },
   { href: '/progress', label: 'Progress' },
   { href: '/journey', label: 'Journey' },
   { href: '/resumes', label: 'Resumes' },
@@ -66,8 +66,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Main"
             className="order-last -mx-2 flex w-full overflow-x-auto md:order-none md:mx-0 md:w-auto"
           >
-            {links.map(({ href, label }) => {
-              const current = pathname.startsWith(href);
+            {links.map(({ href, label, also }) => {
+              const current = [href, also].some((path) => path && pathname.startsWith(path));
               return (
                 <Button
                   key={href}

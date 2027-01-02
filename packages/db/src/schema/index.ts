@@ -1,3 +1,4 @@
+export * from './coaching.js';
 export * from './identity.js';
 export * from './interview.js';
 export * from './operations.js';

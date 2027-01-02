@@ -194,6 +194,63 @@ test('a mock interview follows up, scores the answers and reports', async ({ pag
   expect(errors).toEqual([]);
 });
 
+test('coached practice gives hints and feedback, and a retest clears a topic', async ({ page }) => {
+  test.slow();
+  const errors = watchForErrors(page);
+  await signUp(page);
+  await onboard(page);
+  await page.goto('/roles/new');
+  await page.getByLabel('Role title').fill('Senior product manager');
+  await page.getByRole('button', { name: 'Create my plan' }).click();
+  await page.getByRole('link', { name: 'Coached practice' }).click();
+  await expect(page.getByRole('button', { name: 'Start practice' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Start practice' }).click();
+
+  await expect(page.getByText('Question 1 of 4')).toBeVisible();
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await expect(page.getByText('Simulated hint')).toBeVisible();
+  const answer = page.getByRole('textbox', { name: /^Your answer/ });
+  const send = page.getByRole('button', { name: 'Get feedback' });
+  await answer.fill('I led the move to a new billing system.');
+  await send.click();
+  await expect(page.getByText('25 / 100')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Try this question again' }).click();
+  await expect(answer).toHaveValue('');
+  await answer.fill('Failed payments fell by 32 percent.');
+  await send.click();
+  await expect(page.getByText('Your try before this scored 25.')).toBeVisible();
+  // Everything is kept on the server, so leaving loses nothing.
+  await page.reload();
+  await expect(answer).toHaveValue('Failed payments fell by 32 percent.');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await expect(page.getByText('Question 2 of 4')).toBeVisible();
+  await page.getByRole('button', { name: 'End practice' }).click();
+  await expect(page.getByText('Your first tries averaged 25.')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Practise more' }).click();
+  await page.getByLabel('Retest one topic').selectOption('behavioural_stories');
+  await page.getByRole('button', { name: 'Start retest' }).click();
+  for (const number of [1, 2, 3]) {
+    await expect(page.getByText(`Question ${number} of 3`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hint' })).toBeHidden();
+    await answer.fill('Failed payments fell by 32 percent.');
+    await send.click();
+    await page.getByRole('button', { name: number === 3 ? 'Finish' : 'Next question' }).click();
+  }
+  await expect(page.getByText('You passed.')).toBeVisible();
+  await expect(page.getByText('5 credits')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/journey');
+  await expect(page.getByRole('link', { name: 'See feedback' }).first()).toBeVisible();
+  await page.goto('/coaching');
+  await expect(page.getByText('Passed', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('the dashboard leads to a baseline, then shows progress and the journey', async ({ page }) => {
   test.slow();
   const errors = watchForErrors(page);
@@ -220,8 +277,10 @@ test('the dashboard leads to a baseline, then shows progress and the journey', a
   await expect(page.getByRole('checkbox', { name: taskText })).toBeHidden();
   await page.getByRole('link', { name: 'Start baseline' }).click();
   await page.getByRole('button', { name: 'Start interview' }).click();
-  await page.getByLabel('Your answer').fill('I cut failed payments by 32 percent.');
+  await page.getByLabel('Your answer').fill('I cut failed payments a lot.');
   await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('What was the result, in numbers?')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip question' }).click();
   for (const number of [2, 3, 4, 5]) {
     await expect(page.getByRole('heading', { name: `Question ${number} of 5` })).toBeVisible();
     await page.getByRole('button', { name: 'Skip question' }).click();
@@ -231,6 +290,11 @@ test('the dashboard leads to a baseline, then shows progress and the journey', a
   await expect(page.getByText('Readiness')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('These scores include simulated reports')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recent interviews' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Retest it' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Retest Behavioural stories' }).click();
+  await expect(page.getByLabel('Retest one topic')).toHaveValue('behavioural_stories');
+  await expect(page.getByRole('button', { name: 'Start retest' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Progress', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Overall score' })).toBeVisible();
@@ -243,6 +307,8 @@ test('the dashboard leads to a baseline, then shows progress and the journey', a
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Open report' }).click();
   await expect(page.getByText('This is your baseline for this role')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Retest Behavioural stories' })).toBeVisible();
+  await expectAccessible(page);
   expect(errors).toEqual([]);
 });
 

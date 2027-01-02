@@ -37,10 +37,13 @@ export function PracticeScreen() {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <section aria-labelledby="question">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge>{COMPETENCY_LABELS[question.competency]}</Badge>
           <Badge>{DIFFICULTY_LABELS[question.difficulty]}</Badge>
-          <Link href="/history" className="ml-auto text-sm font-semibold text-primary underline">
+          <Link href="/coaching" className="ml-auto text-sm font-semibold text-primary underline">
+            Practise for a role
+          </Link>
+          <Link href="/history" className="text-sm font-semibold text-primary underline">
             Past answers
           </Link>
         </div>

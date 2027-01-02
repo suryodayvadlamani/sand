@@ -64,8 +64,9 @@ Each module is one entry in `AI_TASKS` in `packages/ai/src/ai-tasks.ts`. `CallTy
 | `resume_tailoring`           | Writes a version of a resume for one job                     | ✅ Exists |
 | `role_plan`                  | Compares a profile with a job and writes a weekly prep plan  | ✅ Exists |
 | `interview_plan`             | Writes the questions for one mock interview                  | ✅ Exists |
+| `coaching_plan`              | Writes questions and hints for coached practice or a retest  | ✅ Exists |
 | `interview_move`             | Chooses a follow-up, or moves on, after each answer          | ✅ Exists |
-| `interview_scoring`          | Scores one interview question with its follow-ups            | ✅ Exists |
+| `interview_scoring`          | Scores one interview or coached practice question            | ✅ Exists |
 | `interview_debrief`          | Sums up a scored interview in a few lines                    | ✅ Exists |
 | `resume_evaluation`          | Assesses a resume against the person's target role           | 🟡 Next   |
 | `resume_jd_matching`         | Compares a resume with a job description                     | 🟡 Next   |

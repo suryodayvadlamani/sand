@@ -1,4 +1,5 @@
 export * from './client.js';
+export * from './coaching.js';
 export * from './draft.js';
 export * from './errors.js';
 export * from './interviews.js';

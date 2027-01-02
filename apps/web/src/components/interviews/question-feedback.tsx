@@ -34,7 +34,8 @@ export function QuestionFeedback({
   );
 }
 
-function Assessment({ evaluation }: { evaluation: QuestionEvaluation }) {
+/** Everything the assessor said about one answer. */
+export function Assessment({ evaluation }: { evaluation: QuestionEvaluation }) {
   const { scores, worked, missing, terms, rewrite, modelAnswer } = evaluation;
   return (
     <>

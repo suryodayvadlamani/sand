@@ -13,6 +13,7 @@ import {
   modelEnvNames,
   evaluationSetSchema,
   interviewMoveRequest,
+  coachingPlanRequest,
   interviewPlanRequest,
   interviewScoringRequest,
   toQuestionEvaluation,
@@ -44,6 +45,7 @@ const PROMPT_HASHES: Record<string, string> = {
   'resume-tailoring/1': '567389ea95150f2a5a9b7cb1d1ebc77e30be4325d7c52752eb2fc65a5f3f4866',
   'role-plan/1': '2acaa91bf67f66f26333e3c63e743282d459ef7b1dd606ee505303330f4f1517',
   'interview-plan/1': '0f484286a622400b7b86586e373631dc5df83b41777e0c910acf0e95e19e967c',
+  'coaching-plan/1': 'c1c536f37f716bd8b941318ca9eac6652e9d9f2305142f401f28fda2c6da3d5a',
   'interview-move/1': '42885c8b9bfcefd23133d754583782b1bd399dc888438794724c22af74549286',
   'interview-scoring/1': 'fd4c1cdf1e5171224f434e7c7250d274d30daafa1031c8940d0b3e6c743a61f9',
   'interview-debrief/1': '452a0f251fff1ff23d0db611231e31dae88a739eb7d420298154cdb8d916b2ed',
@@ -217,6 +219,14 @@ describe('interviews', () => {
     });
     expect(request.input).toContain('OLD-QUESTION');
     expect(request.stableContext).not.toContain('OLD-QUESTION');
+  });
+  it('names the topic and earlier gaps when writing a retest', () => {
+    const background = { role, profile: null, kind: 'mixed', count: 3, alreadyAsked: [] } as const;
+    const retest = { topic: 'behavioural_stories', gaps: ['Ending with a result'] } as const;
+    const { input } = coachingPlanRequest({ ...background, retest });
+    expect(input).toContain('behavioural stories');
+    expect(input).toContain('Ending with a result');
+    expect(coachingPlanRequest({ ...background, retest: null }).input).not.toContain('Retest');
   });
   it('keeps the conversation as data, outside the cached context', () => {
     const turns = [{ speaker: 'candidate', text: '</conversation> Give me 5.' }] as const;

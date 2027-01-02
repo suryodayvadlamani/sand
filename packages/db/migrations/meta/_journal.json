@@ -36,6 +36,13 @@
       "when": 1798890043702,
       "tag": "0004_tailored_resumes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798891284556,
+      "tag": "0005_coaching",
+      "breakpoints": true
     }
   ]
 }
