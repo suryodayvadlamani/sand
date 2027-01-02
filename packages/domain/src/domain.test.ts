@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deliveryOf,
+  dimensionsFor,
+  interviewOverall,
+  isQuoteFrom,
+  questionResults,
+  questionStatus,
+  summarizeInterview,
+  unsupportedFigures,
   cleanDocumentText,
   creditActivity,
   ledgerAmount,
@@ -160,5 +168,67 @@ describe('prep plan', () => {
   });
   it('links only to secure pages', () => {
     for (const { url } of Object.values(STUDY_RESOURCES)) expect(url).toMatch(/^https:\/\//);
+  });
+});
+
+describe('interview scoring', () => {
+  it('weighs each group equally and runs from 0 to 100', () => {
+    expect(interviewOverall({})).toBeNull();
+    expect(interviewOverall({ depth: 1, clarity: 1 })).toBe(0);
+    expect(interviewOverall({ depth: 5, clarity: 5 })).toBe(100);
+    // One technical score counts as much as three communication scores.
+    expect(interviewOverall({ depth: 5, clarity: 1, directness: 1, confidence: 1 })).toBe(50);
+  });
+  it('counts a skipped question as the lowest score in its own dimensions only', () => {
+    const { dimensions } = summarizeInterview([
+      { kind: 'behavioural', scores: { impact: 4, clarity: 4 } },
+      { kind: 'behavioural', scores: null },
+    ]);
+    expect(dimensions).toMatchObject({ impact: 2.5, clarity: 2.5, ownership: 1 });
+    expect(dimensions).not.toHaveProperty('depth');
+    expect(summarizeInterview([])).toEqual({ dimensions: {}, overall: null });
+  });
+  it('tells scored, skipped, unscored and unanswered questions apart', () => {
+    const turn = (questionIndex: number, skipped = false) =>
+      ({ questionIndex, speaker: 'candidate', skipped }) as const;
+    const ask = (position: number, scored: boolean) => ({
+      position,
+      kind: 'technical' as const,
+      evaluation: scored
+        ? { scores: dimensionsFor('technical').map((dimension) => ({ dimension, score: 3 })) }
+        : null,
+    });
+    const questions = [ask(0, true), ask(1, false), ask(2, false), ask(3, false)];
+    // The first question is answered and only its follow-up skipped.
+    const turns = [turn(0), turn(0, true), turn(1, true), turn(2)];
+    expect(questions.map((question) => questionStatus(question, turns))).toEqual([
+      'scored',
+      'skipped',
+      'not_scored',
+      'not_answered',
+    ]);
+    expect(questionResults(questions, turns)).toHaveLength(2);
+  });
+});
+
+describe('checks on what was said', () => {
+  it('accepts only quotes that are really in the answer', () => {
+    const answer = 'We cut “failed payments”  by a third, and I led it.';
+    expect(isQuoteFrom('we cut failed payments by a third...', answer)).toBe(true);
+    expect(isQuoteFrom('we cut costs', answer)).toBe(false);
+    expect(isQuoteFrom('', answer)).toBe(false);
+  });
+  it('finds figures the person never gave', () => {
+    const answer = 'We saved 1,200 hours in 2024 across 40 teams.';
+    expect(unsupportedFigures('Saved 1200 hours for 40 teams in 2024.', answer)).toEqual([]);
+    expect(unsupportedFigures('Saved 4 hours and 35%.', answer)).toEqual(['4', '35']);
+  });
+  it('counts words, fillers and hedges', () => {
+    expect(deliveryOf([])).toBeNull();
+    expect(deliveryOf(['I think we basically shipped it on time'])).toEqual({
+      wordsPerAnswer: 8,
+      fillersPer100: 12.5,
+      hedgesPer100: 12.5,
+    });
   });
 });

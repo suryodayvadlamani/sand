@@ -1,6 +1,6 @@
 # Sanvad
 
-Interview practice with AI feedback. Fill your profile from a resume and turn a job description into a weekly prep plan. Answer a question, get scored on five things, then try again.
+Interview practice with AI feedback. Fill your profile from a resume and turn a job description into a weekly prep plan. Answer a question, get scored on five things, then try again. Or take a mock interview written for the job, with follow-up questions and a full report.
 
 ## Run it
 
@@ -24,7 +24,7 @@ Sign-in codes are printed in the `pnpm dev` output until you set `SMTP_URL`.
 
 **Mobile:** with the API running, `pnpm dev:mobile`, then open it in a simulator or a development build. On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to your computer's network address.
 
-**Credits:** new accounts get 10. To add more while testing, open Credits and press **Add 10 test credits**. Production has no such button.
+**Credits:** new accounts get 10. To add more while testing, open Credits and press **Add 10 test credits**. Production has no such button. A mock interview holds 5 credits and gives back what it doesn’t score. Its report is written by the worker, which `pnpm dev` starts too.
 
 **Admin page** (`/admin/usage`): `update users set role = 'admin' where email = '…';`
 
@@ -32,8 +32,8 @@ Sign-in codes are printed in the `pnpm dev` output until you set `SMTP_URL`.
 
 | Path                  | What it holds                                                          |
 | --------------------- | ---------------------------------------------------------------------- |
-| `apps/api`            | NestJS API: sign-in, practice, credits, privacy                        |
-| `apps/worker`         | Background jobs, and the evaluation runner                             |
+| `apps/api`            | NestJS API: sign-in, practice, interviews, credits, privacy            |
+| `apps/worker`         | Interview scoring, background jobs and the evaluation runner           |
 | `apps/web`            | Next.js: landing, pricing, blog and the app                            |
 | `apps/mobile`         | Expo app                                                               |
 | `packages/theme`      | Colours, type and spacing for web and mobile                           |

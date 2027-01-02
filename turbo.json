@@ -16,6 +16,11 @@
       "cache": false,
       "passThroughEnv": ["DATABASE_URL", "REDIS_URL", "PLAYWRIGHT_BROWSERS_PATH", "CI"]
     },
+    "@sanvad/web#test:e2e": {
+      "dependsOn": ["build", "@sanvad/api#build", "@sanvad/worker#build"],
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL", "REDIS_URL", "PLAYWRIGHT_BROWSERS_PATH", "CI"]
+    },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
   }
 }

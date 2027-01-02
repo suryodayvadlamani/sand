@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 const ONBOARDING = '/onboarding';
 const LINKS = [
   { href: '/roles', label: 'Roles' },
+  { href: '/interviews', label: 'Interviews' },
   { href: '/practice', label: 'Practice' },
   { href: '/resumes', label: 'Resumes' },
   { href: '/history', label: 'History' },

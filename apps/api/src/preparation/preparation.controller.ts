@@ -19,8 +19,6 @@ import { PreparationService } from './preparation.service.js';
 
 const idPipe = new ZodPipe(z.uuid());
 
-const roleNotFound = () => new AppError('NOT_FOUND', 'That role was not found.');
-
 /** Resumes, and the roles someone is preparing for with their prep plans. */
 @Controller('v1')
 export class PreparationController {
@@ -82,17 +80,8 @@ export class PreparationController {
     @Param('id', idPipe) id: string,
   ): Promise<TargetRole> {
     const role = await this.repository.role(userId, id);
-    if (!role) throw roleNotFound();
+    if (!role) throw new AppError('NOT_FOUND', 'That role was not found.');
     return role;
-  }
-
-  @Delete('roles/:id')
-  @HttpCode(204)
-  async deleteRole(
-    @CurrentPrincipal() { userId }: Principal,
-    @Param('id', idPipe) id: string,
-  ): Promise<void> {
-    if (!(await this.repository.deleteRole(userId, id))) throw roleNotFound();
   }
 
   @Put('roles/:id/tasks/:taskId')

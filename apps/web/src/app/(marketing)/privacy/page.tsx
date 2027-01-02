@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     heading: 'What we store',
-    body: 'Your name and email, the profile you fill in, the text of resumes and job descriptions you add, your prep plans, your practice answers and their feedback, your credit history, and your consent choices. We also keep security records such as sign-ins.',
+    body: 'Your name and email, the profile you fill in, the text of resumes and job descriptions you add, your prep plans, your practice answers, mock interviews and their feedback, your credit history, and your consent choices. We also keep security records such as sign-ins.',
   },
   {
     heading: 'How AI feedback works',
@@ -23,12 +23,16 @@ const SECTIONS = [
     body: 'A resume file is read on your device and never uploaded. Its text is saved in your resume library. When you fill in your profile from a resume, or add a role, we send the resume text, or your profile and the job description, to Anthropic. We remove email addresses, phone numbers and web links first, but your name and address may still appear in resume text. Remove them from the resume if you would rather not send them.',
   },
   {
+    heading: 'How mock interviews work',
+    body: 'When you start a mock interview, we send your profile and the job description to Anthropic to write the questions. We send each answer to choose a follow-up, and your answers and profile again at the end to write your report. We remove email addresses, phone numbers and web links first. You can delete an interview at any time.',
+  },
+  {
     heading: 'What we record about AI calls',
     body: 'We log how long each call took, its size and its cost. The log does not contain your answers, resumes or job descriptions.',
   },
   {
     heading: 'Your choices',
-    body: 'In settings you can download everything we hold about you, withdraw consent, or delete your account. Deleting removes your profile, resumes, prep plans, answers, feedback and credit history. A record that a deletion took place is kept, without your name or email.',
+    body: 'In settings you can download everything we hold about you, withdraw consent, or delete your account. Deleting removes your profile, resumes, prep plans, interviews, answers, feedback and credit history. A record that a deletion took place is kept, without your name or email.',
   },
 ];
 

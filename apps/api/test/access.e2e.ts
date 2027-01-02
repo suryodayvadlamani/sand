@@ -39,6 +39,8 @@ describe('access control', () => {
     ['POST', '/v1/resumes'],
     ['GET', '/v1/roles'],
     ['POST', '/v1/roles'],
+    ['GET', '/v1/interviews'],
+    ['POST', '/v1/interviews'],
     ['GET', '/v1/usage'],
     ['GET', '/v1/admin/ai-usage'],
     ['GET', '/v1/admin/ai-usage/by-user'],

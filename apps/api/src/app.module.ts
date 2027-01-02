@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module.js';
 import type { ApiConfig } from './config.js';
 import { HealthController } from './health/health.controller.js';
 import { ErrorFilter } from './http/error.filter.js';
+import { InterviewModule } from './interview/interview.module.js';
 import { PracticeModule } from './practice/practice.module.js';
 import { PreparationModule } from './preparation/preparation.module.js';
 import { ProfileModule } from './profile/profile.module.js';
@@ -31,6 +32,7 @@ export class AppModule {
         ProfileModule,
         PracticeModule,
         PreparationModule,
+        InterviewModule,
         AccountModule,
         AdminModule,
         UsageModule,

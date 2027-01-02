@@ -1,11 +1,15 @@
 import type {
   CallType,
+  InterviewMove,
+  InterviewPlan,
+  InterviewScoring,
   PracticeFeedback,
   ResumeProfile,
   RolePlan,
   StructuredRequest,
   TaskOutput,
 } from '@sanvad/ai';
+import { INTERVIEW_DIMENSIONS, INTERVIEW_LIMITS } from '@sanvad/domain';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { CompletionOptions, LlmClient, LlmCompletion } from './llm-client.js';
 
@@ -45,6 +49,15 @@ const SIMULATIONS: { [C in CallType]: (input: string) => TaskOutput<C> } = {
   practice_feedback: simulateFeedback,
   resume_profile: simulateResumeProfile,
   role_plan: simulateRolePlan,
+  interview_plan: simulateInterviewPlan,
+  interview_move: simulateInterviewMove,
+  interview_scoring: simulateInterviewScoring,
+  interview_debrief: () => ({
+    headline: 'Simulated debrief: no AI model read this interview.',
+    strengths: ['You answered in full sentences.'],
+    fixFirst: ['Add one measurable result to each story.'],
+    nextSteps: ['Write down the result of your two strongest projects.'],
+  }),
 };
 
 /** Copies what simple patterns can find; it does not understand the resume. */
@@ -121,5 +134,73 @@ function simulateFeedback(input: string): PracticeFeedback {
       depth: lengthScore,
       clarity: 3,
     },
+  };
+}
+
+function simulateInterviewPlan(input: string): InterviewPlan {
+  const type = /"interviewType": "(\w+)"/.exec(input)?.[1] ?? 'mixed';
+  const behavioural = [
+    'Tell me about a project you are proud of.',
+    'Describe a time you disagreed with a colleague.',
+    'Tell me about a goal you missed.',
+    'Describe a decision you made with little information.',
+    'Tell me about a time you changed how your team works.',
+  ];
+  const technical = [
+    'How would you decide what to build first for a new product?',
+    'How would you measure whether a launch worked?',
+    'When would you choose a simple solution over a flexible one?',
+    'How would you find the cause of a sudden drop in usage?',
+    'Walk me through how you would plan a risky migration.',
+  ];
+  return {
+    questions: Array.from({ length: INTERVIEW_LIMITS.questions }, (_, index) => {
+      const isTechnical = type === 'technical' || (type === 'mixed' && index % 2 === 1);
+      return {
+        kind: isTechnical ? 'technical' : 'behavioural',
+        topic: isTechnical ? 'prioritisation' : 'behavioural_stories',
+        text: (isTechnical ? technical : behavioural)[index] ?? '',
+        lookFor: ['A clear decision', 'A result'],
+      };
+    }),
+  };
+}
+
+/** Follows up when the latest answer has no figure in it. */
+function simulateInterviewMove(input: string): InterviewMove {
+  const latest = input.slice(input.lastIndexOf('"Person: '));
+  return /\d/.test(latest)
+    ? { move: 'move_on', say: '' }
+    : { move: 'follow_up', say: 'What was the result, in numbers?' };
+}
+
+function simulateInterviewScoring(input: string): InterviewScoring {
+  const answer = /"Person: ([^"\\]*)/.exec(input)?.[1] ?? '';
+  const score = /\d/.test(answer) ? 4 : 2;
+  return {
+    outcome: score === 4 ? 'strong' : 'partial',
+    scores: INTERVIEW_DIMENSIONS.filter((dimension) => input.includes(`"${dimension}"`)).map(
+      (dimension, index) => ({
+        dimension,
+        score,
+        evidence: index === 0 ? answer.split(' ').slice(0, 8).join(' ') : '',
+      }),
+    ),
+    worked: 'Simulated assessment: no AI model read this answer.',
+    missing: score === 4 ? [] : ['A measurable result.'],
+    terms: [],
+    rewrite: score === 4 ? null : `${answer} The result was [measured outcome].`,
+    changes: score === 4 ? [] : ['Ends with the result.'],
+    modelAnswer: null,
+    gaps:
+      score === 4
+        ? []
+        : [
+            {
+              topic: 'behavioural_stories',
+              label: 'Ending with a result',
+              explanation: 'Interviewers remember what changed because of you.',
+            },
+          ],
   };
 }

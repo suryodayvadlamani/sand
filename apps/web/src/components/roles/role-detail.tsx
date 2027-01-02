@@ -55,9 +55,14 @@ function Role({ role }: { role: TargetRole }) {
           <h1 className="text-2xl font-bold">{role.title}</h1>
           {facts.length > 0 && <p className="mt-1 text-muted-foreground">{facts.join(', ')}</p>}
         </div>
-        <Button asChild>
-          <Link href="/practice">Practise a question</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link href={`/interviews?role=${role.id}`}>Mock interview</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/practice">Practise a question</Link>
+          </Button>
+        </div>
       </div>
       {role.simulated && (
         <Alert>
@@ -210,7 +215,7 @@ function DeleteRole({ id }: { id: string }) {
   }
   return (
     <Card className="space-y-4">
-      <p className="text-sm">Delete this role and its plan? It cannot be undone.</p>
+      <p className="text-sm">Delete this role with its plan and interviews? It cannot be undone.</p>
       {remove.error && <Alert tone="error">{errorMessage(remove.error)}</Alert>}
       <div className="flex flex-wrap gap-2">
         <Button
