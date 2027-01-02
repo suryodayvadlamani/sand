@@ -1,44 +1,53 @@
 # Deploying Sanvad
 
-Sanvad runs in three places. Each one deploys from this repository when `main` changes.
+Sanvad runs in four places. The web app, API, worker and mobile app deploy from this repository when `main` changes.
 
-| Part               | Where                   | Config in this repo    |
-| ------------------ | ----------------------- | ---------------------- |
-| Web (Next.js)      | Vercel                  | `apps/web/vercel.json` |
-| API and worker     | Render, Singapore       | `render.yaml`          |
-| Postgres and Redis | Render, private network | `render.yaml`          |
-| Mobile (Expo)      | EAS Build and Submit    | `apps/mobile/eas.json` |
+| Part           | Where                   | Config in this repo    |
+| -------------- | ----------------------- | ---------------------- |
+| Web (Next.js)  | Vercel                  | `apps/web/vercel.json` |
+| API and worker | Render, Singapore       | `render.yaml`          |
+| Postgres       | Neon, AWS Singapore     | `DATABASE_URL` secret  |
+| Redis          | Render, private network | `render.yaml`          |
+| Mobile (Expo)  | EAS Build and Submit    | `apps/mobile/eas.json` |
 
-The API and worker run all the time and keep jobs in Redis, which Vercel's functions aren't built for. Render runs both from the same Dockerfile, runs migrations before each deploy, and keeps Postgres and Redis off the public internet. Singapore is its closest region to India.
+The API and worker run all the time and keep jobs in Redis, which Vercel's functions aren't built for. Render runs both from the same Dockerfile, runs migrations before each deploy, and keeps Redis off the public internet. Postgres is a Neon database, in the same region as Render so queries stay fast. Singapore is the closest region to India for both.
 
 ## What you need first
 
 1. **A domain**, such as `sanvad.in`. This one isn't optional. Sign-in cookies are set by the API and must reach it from the website, which only works when both sit under one parent domain: the site on `sanvad.in` (or `www.`), the API on `api.sanvad.in`. A `vercel.app` site can't sign in to an `onrender.com` API.
 2. **An email service with SMTP**, such as Resend, Postmark or Amazon SES, set up to send from your domain. Sign-in is by emailed code, and the API won't start in production without it.
 3. **An Anthropic API key** from the Claude Console. Production always uses real feedback: the API refuses to start with simulated feedback.
-4. **Accounts:** Vercel, Render and Expo, each signed in with GitHub so they can read this repository. Apple Developer and Google Play Console accounts only when you publish the mobile app.
+4. **Accounts:** Neon, plus Vercel, Render and Expo, each signed in with GitHub so they can read this repository. Apple Developer and Google Play Console accounts only when you publish the mobile app.
 
-Vercel's free Hobby plan is for non-commercial use, so a paid launch needs Vercel Pro. Render's API, worker, database and Redis are paid plans; Render shows the monthly total before you create them.
+Vercel's free Hobby plan is for non-commercial use, so a paid launch needs Vercel Pro. Neon's free plan covers 1 GB of storage per project; Neon offers paid plans if you outgrow it. Render's API, worker and Redis are paid plans; Render shows the monthly total before you create them.
 
 ## Order
 
-### 1. Render: API, worker, Postgres, Redis
+### 1. Neon: Postgres
+
+1. Create a Neon project named `sanvad` on the **Free** plan, in the region **AWS Asia Pacific (Singapore)**, either in the Neon console or from Vercel's **Storage > Create Database > Neon**. It doesn't need to be connected to the Vercel web project, which never talks to the database.
+2. Open the project's **Connect** dialog and copy the **direct** connection string: the host without `-pooler`, ending in `?sslmode=require`. The API sets a statement timeout when it connects, which Neon's pooled address may refuse, and migrations are safest on a direct connection.
+
+Keep the string somewhere safe for the next step. It's a password: it never goes in this repository.
+
+### 2. Render: API, worker, Redis
 
 1. In Render, choose **New > Blueprint** and pick this repository. It reads `render.yaml`.
 2. Render asks for the values marked `sync: false`. Fill them in:
 
-   | Variable                                   | Value                                                         |
-   | ------------------------------------------ | ------------------------------------------------------------- |
-   | `ANTHROPIC_API_KEY`                        | Your key, on both `sanvad-api` and `sanvad-worker`            |
-   | `API_PUBLIC_URL`                           | `https://api.sanvad.in`                                       |
-   | `WEB_ORIGINS`                              | `https://sanvad.in` (comma-separate more, such as `www.`)     |
-   | `COOKIE_DOMAIN`                            | `.sanvad.in`                                                  |
-   | `SMTP_URL`                                 | From your email service, such as `smtps://user:pass@host:465` |
-   | `MAIL_FROM`                                | `Sanvad <no-reply@sanvad.in>`                                 |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Leave empty unless you set up Google sign-in                  |
-   | `SENTRY_DSN`                               | Optional                                                      |
+   | Variable                                   | Value                                                          |
+   | ------------------------------------------ | -------------------------------------------------------------- |
+   | `DATABASE_URL`                             | Neon's direct string, on both `sanvad-api` and `sanvad-worker` |
+   | `ANTHROPIC_API_KEY`                        | Your key, on both `sanvad-api` and `sanvad-worker`             |
+   | `API_PUBLIC_URL`                           | `https://api.sanvad.in`                                        |
+   | `WEB_ORIGINS`                              | `https://sanvad.in` (comma-separate more, such as `www.`)      |
+   | `COOKIE_DOMAIN`                            | `.sanvad.in`                                                   |
+   | `SMTP_URL`                                 | From your email service, such as `smtps://user:pass@host:465`  |
+   | `MAIL_FROM`                                | `Sanvad <no-reply@sanvad.in>`                                  |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Leave empty unless you set up Google sign-in                   |
+   | `SENTRY_DSN`                               | Optional                                                       |
 
-   Render makes `AUTH_SECRET` itself and wires `DATABASE_URL` and `REDIS_URL` to the new database and Redis.
+   Render makes `AUTH_SECRET` itself and wires `REDIS_URL` to the new Redis.
 
 3. Create it. Before the first API start, Render runs the migrations and loads the question bank.
 4. On `sanvad-api`, open **Settings > Custom Domains**, add `api.sanvad.in`, and add the DNS record Render shows at your domain registrar.
@@ -46,7 +55,7 @@ Vercel's free Hobby plan is for non-commercial use, so a paid launch needs Verce
 
 Deploys then wait for GitHub's checks to pass on `main`. A value added later goes in each service's **Environment** page, because Render only asks for `sync: false` values once.
 
-### 2. Vercel: the website
+### 3. Vercel: the website
 
 1. In Vercel, choose **Add New > Project** and import this repository.
 2. Set **Root Directory** to `apps/web`. Vercel reads `apps/web/vercel.json` for the install and build commands, which run from the repository root so the shared packages build first.
@@ -68,15 +77,15 @@ Deploys then wait for GitHub's checks to pass on `main`. A value added later goe
 
 Pushes to other branches get preview sites. They can show the marketing pages, but sign-in on them won't work, because their addresses aren't under your domain.
 
-### 3. Make yourself admin
+### 4. Make yourself admin
 
-In Render, open `sanvad-db`, then **Connect** for the shell command, and run:
+In the Neon console, open the `sanvad` project's **SQL Editor** and run:
 
 ```sql
 update users set role = 'admin' where email = 'you@example.com';
 ```
 
-### 4. EAS: the mobile app
+### 5. EAS: the mobile app
 
 From `apps/mobile`, on your own computer:
 
@@ -103,10 +112,10 @@ The mobile app signs in with the `sanvad://` link scheme, which the API already 
 
 ## Environment variables in one place
 
-| Service        | File that lists them       | Where production values live                  |
-| -------------- | -------------------------- | --------------------------------------------- |
-| API and worker | `.env.example` (root)      | Render, per service and `sanvad-shared` group |
-| Web            | `apps/web/.env.example`    | Vercel project settings                       |
-| Mobile         | `apps/mobile/.env.example` | EAS environment variables                     |
+| Service        | File that lists them       | Where production values live                                                       |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| API and worker | `.env.example` (root)      | Render, per service and `sanvad-shared` group; the database string comes from Neon |
+| Web            | `apps/web/.env.example`    | Vercel project settings                                                            |
+| Mobile         | `apps/mobile/.env.example` | EAS environment variables                                                          |
 
 No secret goes in this repository. The AI spend limits (`AI_USER_DAILY_LIMIT_USD`, `AI_GLOBAL_DAILY_LIMIT_USD`) are in the `sanvad-shared` group in Render; raise them there, not in code.

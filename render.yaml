@@ -1,17 +1,11 @@
-# Render Blueprint for the API, the worker, Postgres and Redis (Key Value).
+# Render Blueprint for the API, the worker and Redis (Key Value).
 # Create it once in Render: New > Blueprint, pick this repository. See docs/deploy.md.
 # The web app is on Vercel (apps/web/vercel.json); the mobile app ships through EAS.
+# Postgres is on Neon in AWS Singapore; Render only gets its connection string,
+# as the secret DATABASE_URL.
 #
-# Everything runs in Singapore, Render's closest region to India, on the private
-# network: the database and Redis accept no outside connections.
-
-databases:
-  - name: sanvad-db
-    databaseName: sanvad
-    user: sanvad
-    region: singapore
-    postgresMajorVersion: '17'
-    plan: 0.1c-256mb
+# Everything here runs in Singapore, Render's closest region to India. Redis is on
+# Render's private network and accepts no outside connections.
 
 services:
   - type: keyvalue
@@ -40,8 +34,9 @@ services:
       - fromGroup: sanvad-shared
       - key: SANVAD_SERVICE
         value: api
+      # Neon's direct (not pooled) connection string, ending in ?sslmode=require.
       - key: DATABASE_URL
-        fromDatabase: { name: sanvad-db, property: connectionString }
+        sync: false
       - key: REDIS_URL
         fromService: { type: keyvalue, name: sanvad-redis, property: connectionString }
       - key: ANTHROPIC_API_KEY
@@ -85,8 +80,9 @@ services:
       - fromGroup: sanvad-shared
       - key: SANVAD_SERVICE
         value: worker
+      # Neon's direct (not pooled) connection string, ending in ?sslmode=require.
       - key: DATABASE_URL
-        fromDatabase: { name: sanvad-db, property: connectionString }
+        sync: false
       - key: REDIS_URL
         fromService: { type: keyvalue, name: sanvad-redis, property: connectionString }
       - key: ANTHROPIC_API_KEY
