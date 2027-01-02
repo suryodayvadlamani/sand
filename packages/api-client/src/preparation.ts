@@ -91,6 +91,9 @@ export function useSetTaskDone(roleId: string) {
         queryKeys.role(roleId),
         (role) => role && withTask(role, taskId, done),
       );
+      queryClient.setQueryData<TargetRole[]>(queryKeys.roles, (roles) =>
+        roles?.map((role) => (role.id === roleId ? withTask(role, taskId, done) : role)),
+      );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.roles }),
   });

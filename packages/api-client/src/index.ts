@@ -4,6 +4,7 @@ export * from './errors.js';
 export * from './interviews.js';
 export * from './preparation.js';
 export * from './profile-form.js';
+export * from './progress.js';
 export * from './provider.js';
 export * from './queries.js';
 export * from './use-practice.js';

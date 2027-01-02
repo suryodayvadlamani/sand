@@ -107,11 +107,11 @@ test('a new person can practise, retry, review and delete their account', async 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(question ?? '');
   await expect(page.getByLabel('Your answer')).toHaveValue('');
 
-  await page.getByRole('link', { name: 'History' }).click();
+  await page.getByRole('link', { name: 'Past answers' }).click();
   await page.getByRole('link', { name: new RegExp(question?.slice(0, 30) ?? '') }).click();
   await expect(page.getByText(ANSWER)).toBeVisible();
 
-  await page.getByRole('link', { name: 'Credits', exact: true }).click();
+  await page.getByRole('link', { name: '9 credits' }).click();
   await expect(page.getByText('Enough for 9 more answers')).toBeVisible();
   await expect(page.getByRole('row', { name: /Answer sent for feedback.*-1 9/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /Welcome credits.*\+10 10/ })).toBeVisible();
@@ -190,6 +190,60 @@ test('a mock interview follows up, scores the answers and reports', async ({ pag
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page).toHaveURL(/interviews$/);
   await expect(page.getByText('Past interviews')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the dashboard leads to a baseline, then shows progress and the journey', async ({ page }) => {
+  test.slow();
+  const errors = watchForErrors(page);
+  await signUp(page);
+  await onboard(page);
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Add the role you are aiming for' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Add a role' }).click();
+  await page.getByLabel('Role title').fill('Senior product manager');
+  await page.getByRole('button', { name: 'Create my plan' }).click();
+  await expect(page.getByText('0 of 12 done')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByText('No baseline yet')).toBeVisible();
+  const firstTask = page.getByRole('checkbox').first();
+  const taskText = await page
+    .locator('label', { has: page.getByRole('checkbox') })
+    .first()
+    .innerText();
+  await firstTask.click();
+  await expect(page.getByRole('checkbox', { name: taskText })).toBeHidden();
+  await page.getByRole('link', { name: 'Start baseline' }).click();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await page.getByLabel('Your answer').fill('I cut failed payments by 32 percent.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  for (const number of [2, 3, 4, 5]) {
+    await expect(page.getByRole('heading', { name: `Question ${number} of 5` })).toBeVisible();
+    await page.getByRole('button', { name: 'Skip question' }).click();
+  }
+  await expect(page.getByText('This is your baseline for this role')).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByText('Readiness')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recent interviews' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Progress', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Overall score' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /your baseline\. Open report/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Journey' }).click();
+  await expect(page.getByText(/^Baseline set at/)).toBeVisible();
+  await expect(page.getByText('Finished a plan task')).toBeVisible();
+  await expect(page.getByText('Joined Sanvad')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Open report' }).click();
+  await expect(page.getByText('This is your baseline for this role')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

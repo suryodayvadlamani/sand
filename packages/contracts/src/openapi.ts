@@ -47,6 +47,7 @@ import {
   recordConsentSchema,
   updateProfileSchema,
 } from './profile.js';
+import { journeySchema, progressSchema } from './progress.js';
 
 const errors: ZodOpenApiResponsesObject = {
   default: {
@@ -204,6 +205,15 @@ export const buildOpenApiDocument = (): ReturnType<typeof createDocument> =>
           requestParams: idPath,
           responses: ok(interviewSchema),
         },
+      },
+      '/v1/progress': {
+        get: {
+          summary: 'Readiness, scores over time and weak topics for each role',
+          responses: ok(progressSchema),
+        },
+      },
+      '/v1/journey': {
+        get: { summary: 'What has been done so far, newest first', responses: ok(journeySchema) },
       },
       '/v1/credits': {
         get: { summary: 'Credit balance and recent entries', responses: ok(creditsSchema) },

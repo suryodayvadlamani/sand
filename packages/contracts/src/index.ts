@@ -4,3 +4,4 @@ export * from './interview.js';
 export * from './practice.js';
 export * from './preparation.js';
 export * from './profile.js';
+export * from './progress.js';

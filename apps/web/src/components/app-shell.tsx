@@ -11,12 +11,13 @@ import { Button } from '@/components/ui/button';
 
 const ONBOARDING = '/onboarding';
 const LINKS = [
+  { href: '/dashboard', label: 'Dashboard' },
   { href: '/roles', label: 'Roles' },
   { href: '/interviews', label: 'Interviews' },
   { href: '/practice', label: 'Practice' },
+  { href: '/progress', label: 'Progress' },
+  { href: '/journey', label: 'Journey' },
   { href: '/resumes', label: 'Resumes' },
-  { href: '/history', label: 'History' },
-  { href: '/usage', label: 'Credits' },
   { href: '/settings', label: 'Settings' },
 ];
 
@@ -60,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6">
-          <Logo href="/practice" />
+          <Logo href="/dashboard" />
           <nav
             aria-label="Main"
             className="order-last -mx-2 flex w-full overflow-x-auto md:order-none md:mx-0 md:w-auto"

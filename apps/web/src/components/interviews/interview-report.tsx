@@ -1,31 +1,18 @@
-import {
-  BANDS,
-  INTERVIEW_DIMENSION_LABELS,
-  INTERVIEW_GROUP_LABELS,
-  INTERVIEW_KIND_LABELS,
-  OUTCOMES,
-} from '@sanvad/api-client/labels';
+import { BANDS, INTERVIEW_KIND_LABELS, OUTCOMES } from '@sanvad/api-client/labels';
 import type { Interview, InterviewReport, InterviewTurn, StudyGap } from '@sanvad/contracts';
-import {
-  INTERVIEW_DIMENSION_GROUPS,
-  MAX_DIMENSION_SCORE,
-  MIN_DIMENSION_SCORE,
-  scoreBand,
-  STUDY_RESOURCES,
-  type InterviewDimension,
-  type InterviewDimensionGroup,
-} from '@sanvad/domain';
+import { MAX_DIMENSION_SCORE, MIN_DIMENSION_SCORE, scoreBand } from '@sanvad/domain';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ScoreGroups } from '@/components/score-bar';
+import { StudyLink } from '@/components/study-link';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { QuestionFeedback } from './question-feedback';
 
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 const signed = new Intl.NumberFormat('en-IN', { signDisplay: 'exceptZero' });
-const GROUPS = Object.keys(INTERVIEW_DIMENSION_GROUPS) as InterviewDimensionGroup[];
 
 export function InterviewReportView({ interview }: { interview: Interview }) {
   const { report, role, kind, startedAt, questionCount } = interview;
@@ -116,14 +103,7 @@ function Points({ title, items }: { title: string; items: string[] }) {
 }
 
 function Scores({ report }: { report: InterviewReport }) {
-  const groups = GROUPS.map((group) => {
-    const members: readonly InterviewDimension[] = INTERVIEW_DIMENSION_GROUPS[group];
-    return {
-      group,
-      rows: report.dimensions.filter(({ dimension }) => members.includes(dimension)),
-    };
-  }).filter(({ rows }) => rows.length > 0);
-  if (groups.length === 0) return null;
+  if (report.dimensions.length === 0) return null;
   const compared = report.dimensions.some(({ baseline }) => baseline !== null);
   return (
     <Section title="Scores">
@@ -131,53 +111,8 @@ function Scores({ report }: { report: InterviewReport }) {
         From {MIN_DIMENSION_SCORE} to {MAX_DIMENSION_SCORE}, averaged over your answers.
         {compared && ' The line on each bar marks your baseline.'}
       </p>
-      <div className="grid items-start gap-6 md:grid-cols-3">
-        {groups.map(({ group, rows }) => (
-          <Card key={group} className="space-y-4">
-            <CardTitle>{INTERVIEW_GROUP_LABELS[group]}</CardTitle>
-            {rows.map((row) => (
-              <ScoreBar key={row.dimension} {...row} />
-            ))}
-          </Card>
-        ))}
-      </div>
+      <ScoreGroups scores={report.dimensions} />
     </Section>
-  );
-}
-
-const percent = (score: number): string => `${(score / MAX_DIMENSION_SCORE) * 100}%`;
-
-function ScoreBar({ dimension, score, baseline }: InterviewReport['dimensions'][number]) {
-  const label = INTERVIEW_DIMENSION_LABELS[dimension];
-  return (
-    <div>
-      <div className="flex justify-between gap-3 text-sm">
-        <span>{label}</span>
-        <span className="font-semibold tabular-nums">{score.toFixed(1)}</span>
-      </div>
-      <div className="relative mt-1.5">
-        <div
-          role="meter"
-          aria-label={label}
-          aria-valuemin={MIN_DIMENSION_SCORE}
-          aria-valuemax={MAX_DIMENSION_SCORE}
-          aria-valuenow={score}
-          className="h-2 overflow-hidden rounded-sm bg-secondary"
-        >
-          <div className="h-full bg-primary" style={{ width: percent(score) }} />
-        </div>
-        {baseline !== null && (
-          <span
-            aria-hidden
-            className="absolute -top-1 h-4 w-0.5 bg-foreground"
-            style={{ left: percent(baseline) }}
-          />
-        )}
-      </div>
-      {baseline !== null && (
-        <p className="mt-1 text-xs text-muted-foreground">Baseline {baseline.toFixed(1)}</p>
-      )}
-    </div>
   );
 }
 
@@ -211,7 +146,6 @@ function Study({ gaps }: { gaps: StudyGap[] }) {
     <Section title="What to study">
       <div className="grid items-start gap-6 md:grid-cols-2">
         {topics.map((topic) => {
-          const resource = STUDY_RESOURCES[topic];
           return (
             <Card key={topic} className="space-y-4">
               {gaps
@@ -226,20 +160,7 @@ function Study({ gaps }: { gaps: StudyGap[] }) {
                     <p className="mt-1 text-sm">{explanation}</p>
                   </div>
                 ))}
-              {resource && (
-                <p className="text-sm text-muted-foreground">
-                  Read:{' '}
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary underline"
-                  >
-                    {resource.title}
-                  </a>
-                  , {resource.by}
-                </p>
-              )}
+              <StudyLink topic={topic} />
             </Card>
           );
         })}

@@ -10,6 +10,7 @@ import type {
   InterviewDimensionGroup,
   InterviewKind,
   RubricDimension,
+  StudyTopic,
 } from '@sanvad/domain';
 
 export const COMPETENCY_LABELS: Record<Competency, string> = {
@@ -81,4 +82,28 @@ export const OUTCOMES: Record<
   right_but_unclear: { label: 'Right idea, reword it', tone: 'accent' },
   partial: { label: 'Partly there', tone: 'warning' },
   incorrect: { label: 'Needs correction', tone: 'destructive' },
+};
+export const STUDY_TOPIC_LABELS: Record<StudyTopic, string> = {
+  transformers: 'Transformers',
+  rag: 'Retrieval (RAG)',
+  embeddings: 'Embeddings',
+  llm_evaluation: 'LLM evaluation',
+  agents: 'Agents',
+  llm_system_design: 'LLM system design',
+  ml_system_design: 'ML system design',
+  ml_fundamentals: 'ML fundamentals',
+  ml_metrics: 'ML metrics',
+  mlops: 'MLOps',
+  coding: 'Coding',
+  system_design: 'System design',
+  product_sense: 'Product sense',
+  product_metrics: 'Product metrics',
+  prioritisation: 'Prioritisation',
+  product_strategy: 'Product strategy',
+  user_research: 'User research',
+  stakeholder_management: 'Stakeholder management',
+  behavioural_stories: 'Behavioural stories',
+  communication: 'Communication',
+  mock_interview: 'Mock interviews',
+  other: 'Other',
 };

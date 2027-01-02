@@ -9,7 +9,7 @@ import { Input, Label } from '@/components/ui/field';
 import { authClient, authErrorMessage } from '@/lib/auth-client';
 import { env } from '@/lib/env';
 
-const AFTER_SIGN_IN = '/practice';
+const AFTER_SIGN_IN = '/dashboard';
 
 export function SignInForm() {
   const router = useRouter();
